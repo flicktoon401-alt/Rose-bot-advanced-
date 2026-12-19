@@ -22,7 +22,5 @@ services:
         sync: false
       - key: JWT_SECRET
         generateValue: true
-      - key: PANEL_URL
-        sync: false
       - key: PUBLIC_DOCS
         value: "false"
