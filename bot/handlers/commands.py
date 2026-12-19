@@ -7,19 +7,14 @@ from .. import utils as t
 from ..keyboards import keys
 from ..locales import locale
 from . import content, moderation
+from .guide import COMMANDS as COMMANDS
 
-MODULES = {
-    "Moderation": "ban tban unban kick mute tmute unmute dban dmute sban stban skick smute stmute sunban sunmute swarn kickme warn warns rmwarn resetwarns warnlimit warnmode promote demote adminlist admincache approve unapprove approved purge del pin unpin unpinall pinned report",
-    "Protection": "lock unlock locks block unblock blocklist allow disallow allowlist flood captcha raid",
-    "Content": "setwelcome setgoodbye setrules rules save get notes clear filter stop filters",
-    "Community": "rank leaderboard rep giveaway reroll invite schedule remind",
-    "Federation": "newfed joinfed leavefed fedadmin unfedadmin fban unfban fedexport fedimport",
-    "Management": "panel connect disable enable set export import id info help start role faq usernote resetxp",
-}
-COMMANDS = " ".join(MODULES.values()).split()
 PUBLIC = [
     "start",
     "help",
+    "commands",
+    "dashboard",
+    "setup",
     "rules",
     "report",
     "get",
@@ -33,10 +28,6 @@ PUBLIC = [
     "pinned",
     "adminlist",
 ]
-
-
-def help_keys():
-    return keys(*[[(name, "help:" + name)] for name in MODULES])
 
 
 def token(arg):

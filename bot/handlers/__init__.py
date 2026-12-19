@@ -1,12 +1,11 @@
 import time
 
 from aiogram import Router
-from aiogram.types import CallbackQuery, ErrorEvent, Message
+from aiogram.types import CallbackQuery, ErrorEvent, Message, LinkPreviewOptions
 
 from .. import db
 from .. import utils as t
-from ..locales import locale
-from . import ai_mod, captcha, community, content, events, locks
+from . import ai_mod, captcha, community, content, events, guide, locks
 from . import commands as cm
 from . import pm_panel as pm
 
@@ -14,6 +13,30 @@ router = Router()
 router.my_chat_member.register(events.membership)
 router.chat_member.register(events.membership)
 busy = {}
+
+
+async def private_page(user, section, arg=""):
+    if section in ("help", "commands"):
+        return guide.help_page(arg)
+    if section == "dashboard":
+        return guide.dashboard()
+    if section in ("panel", "connect", "groups"):
+        return await pm.picker(user.id, (await t.bot.me()).username)
+    username = (await t.bot.me()).username
+    if section == "setup":
+        return guide.setup(username)
+    return guide.welcome(user.first_name, username)
+
+
+async def display(m, page, edit=False):
+    text, keyboard = page
+    send = m.edit_text if edit else m.answer
+    return await send(
+        text,
+        parse_mode="HTML",
+        reply_markup=keyboard,
+        link_preview_options=LinkPreviewOptions(is_disabled=True),
+    )
 
 
 @router.message()
@@ -43,11 +66,18 @@ async def message(m: Message):
             return
         if cmd == "id" and not arg:
             return await m.answer(f"Your ID · {u}")
-        if cmd in ("start", "panel") or cmd == "connect" and not arg:
-            pm.pending.pop(u, None)
-            return await m.answer("Manage your groups", reply_markup=await pm.menu(u))
-        if cmd == "help":
-            return await m.answer("Choose a module", reply_markup=cm.help_keys())
+        if cmd in guide.NAVIGATION and (cmd != "connect" or not arg):
+            if cmd in ("start", "panel", "connect"):
+                pm.pending.pop(u, None)
+            section = (
+                arg
+                if cmd == "start" and arg in ("setup", "panel", "dashboard", "help")
+                else cmd
+            )
+            return await display(
+                m,
+                await private_page(m.from_user, section, "" if cmd == "start" else arg),
+            )
         pending = pm.pending.pop(u, None)
         if pending and not cmd:
             c, k = pending
@@ -68,9 +98,7 @@ async def message(m: Message):
         else:
             link = await db.one("connections", user_id=u)
             if not link:
-                return await m.answer(
-                    f"Your ID · {u}\nChoose a group.", reply_markup=await pm.menu(u)
-                )
+                return await display(m, await private_page(m.from_user, "groups"))
             c = link["chat_id"]
         role = await t.role(c, u, fresh=True)
         if not role:
@@ -116,22 +144,21 @@ async def message(m: Message):
             )
         else:
             return
-        if cmd in ("start", "panel", "connect"):
-            return await m.answer(
-                f"Open @{(await t.bot.me()).username} privately and choose /connect {c}"
-            )
-        if cmd == "help":
-            return await m.answer(locale(s).welcome, reply_markup=cm.help_keys())
+        if cmd in guide.NAVIGATION:
+            if any(r["name"] == cmd for r in g["disabled_commands"]):
+                return
+            if cmd in ("help", "commands"):
+                return await display(m, guide.help_page(arg, private=False))
+            username = (await t.bot.me()).username
+            if cmd == "start":
+                return await display(m, guide.group_start(m.chat.title, username))
+            return await display(m, guide.private_link(cmd, username))
         if "@admin" in text.lower().split():
             cmd = "report"
         if raw.lower() == "+rep":
             cmd = "rep"
-    if private and cmd in ("panel", "start", "help", "connect"):
-        return (
-            await m.answer("Choose a module", reply_markup=cm.help_keys())
-            if cmd == "help"
-            else await m.answer("Manage your groups", reply_markup=await pm.menu(u))
-        )
+    if private and cmd in guide.NAVIGATION:
+        return await display(m, await private_page(m.from_user, cmd, arg))
     if cmd in cm.COMMANDS:
         return await cm.command(m, g, cmd, arg, role)
     if not private:
@@ -160,11 +187,19 @@ async def callback(q: CallbackQuery):
         )
     elif p[0] == "enter":
         result = await community.enter(c, u, p[1])
-    elif p[0] == "help":
-        await q.message.answer(
-            "  ".join("/" + x for x in cm.MODULES[p[1]].split()),
-            reply_markup=cm.help_keys(),
-        )
+    elif p[0] in ("guide", "help") and len(p) == 2:
+        private = q.message.chat.type == "private"
+        section = p[1]
+        if p[0] == "help" and section in guide.TOPICS:
+            page = guide.reference(section, private)
+        elif section == "help":
+            page = guide.index(private)
+        elif private and section in ("home", "groups", "setup"):
+            pm.pending.pop(u, None)
+            page = await private_page(q.from_user, section)
+        else:
+            return await q.answer("Open Yuki in private to continue.")
+        await display(q.message, page, edit=True)
     elif q.message.chat.type == "private":
         if p[0] == "undo":
             result = await ai_mod.undo(p[1], (u, q.from_user.full_name))

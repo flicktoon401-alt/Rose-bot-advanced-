@@ -1,6 +1,7 @@
 from .. import config, db
 from .. import utils as t
 from ..keyboards import keys
+from . import guide
 
 pending = {}
 
@@ -22,10 +23,17 @@ async def groups(u, web=True):
     return result
 
 
-async def menu(u):
-    return keys(
-        *[[(g["title"], f"pm:{g['chat_id']}:0")] for g in await groups(u, web=False)],
-        [("Web dashboard", config.PANEL)],
+async def picker(u, username):
+    available = await groups(u, web=False)
+    rows = [[(g["title"], f"pm:{g['chat_id']}:0")] for g in available]
+    if available:
+        text = "<b>My groups</b>\n\nSelect a group to open its settings and run commands from this chat."
+    else:
+        text = "<b>No groups connected yet</b>\n\nAdd Yuki as an administrator in a group you manage, then send /panel to refresh this list."
+    return text, keys(
+        *rows,
+        [("Add Yuki to a Group", guide.add_link(username))],
+        [("Main Menu", "guide:home"), ("Web Dashboard", config.PANEL)],
     )
 
 
@@ -55,6 +63,7 @@ def page(c, s, i):
         ]
     )
     rows.append([("Actions", f"actions:{c}:0"), ("Content & analytics", config.PANEL)])
+    rows.append([("My Groups", "guide:groups"), ("Main Menu", "guide:home")])
     return keys(*rows)
 
 
@@ -75,11 +84,9 @@ async def panel(q, parts):
             [
                 x
                 for x in COMMANDS
-                if x
+                if x not in guide.NAVIGATION
+                and x
                 not in (
-                    "panel",
-                    "connect",
-                    "start",
                     "report",
                     "kickme",
                     "dban",
@@ -98,6 +105,7 @@ async def panel(q, parts):
                     ("More", f"actions:{c}:{i + 12 if i + 12 < len(cmds) else 0}"),
                     ("Settings", f"pm:{c}:0"),
                 ],
+                [("My Groups", "guide:groups"), ("Main Menu", "guide:home")],
             ),
         )
     if len(parts) > 3:

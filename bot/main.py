@@ -11,7 +11,7 @@ from aiogram.types import BotCommand
 
 from . import config, db, utils
 from .handlers import router, scheduler
-from .handlers.commands import MODULES
+from .handlers.guide import DESCRIPTIONS
 
 online = False
 last_poll = 0.0
@@ -40,16 +40,12 @@ async def poll(bot):
             await bot.delete_webhook(drop_pending_updates=False)
             await bot.set_my_commands(
                 [
-                    BotCommand(
-                        command=k,
-                        description=section + " · " + k.replace("_", " ").capitalize(),
-                    )
-                    for section, cmds in MODULES.items()
-                    for k in cmds.split()
-                ][:100]
+                    BotCommand(command=name, description=description)
+                    for name, description in DESCRIPTIONS.items()
+                ]
             )
             await bot.set_my_description(
-                "Protect Telegram communities, welcome members, schedule posts and track engagement. Start a private chat to manage your groups."
+                "Yuki helps you moderate your Telegram groups, welcome members, and track activity. Tap Start for a setup guide and command examples."
             )
             await bot.set_my_short_description(
                 "Community moderation, automation and analytics for Telegram groups."
