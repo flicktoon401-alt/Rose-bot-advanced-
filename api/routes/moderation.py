@@ -1,3 +1,4 @@
+from bot import premium
 import csv
 import io
 from datetime import date, timedelta
@@ -69,6 +70,7 @@ async def logs(
                 break
             offset += 500
 
+    await premium.require(user.id, "export_log")
     await db.log(c, user.actor, "export_log", source="web")
     return StreamingResponse(
         generate(),

@@ -1,3 +1,4 @@
+import { Discover, Paywall } from "../components/Paywall";
 import React from "react";
 import {
   Plus,
@@ -25,6 +26,7 @@ export default function Personal() {
   return (
     <div className="stack">
       <h1>My activity</h1>
+      <Discover />
       <div className="flex flex-wrap gap-3">
         <Data resource={bot}>
           {({ username }) => (
@@ -51,43 +53,46 @@ export default function Personal() {
         )}
       </div>
       <div className="dashboard">
-        <Box title="Group statistics">
-          <Data resource={activity}>
-            {(rows) =>
-              rows.length ? (
-                rows.map((r, i) => (
-                  <div key={i} className="my-stat">
-                    <h2>{r.groups.title}</h2>
-                    <small>Last active · {date(r.last_active)}</small>
-                    <div className="stat-list">
-                      {[
-                        [MessageCircle, r.messages_count, "Messages"],
-                        [Star, r.xp, "XP"],
-                        [Trophy, r.level, "Level"],
-                        [BookOpen, r.reputation, "Reputation"],
-                      ].map(([Icon, n, label]) => (
-                        <div key={label}>
-                          <Icon />
-                          <b>{number(n)}</b>
-                          <small>{label}</small>
-                        </div>
-                      ))}
+        <Paywall feature="personal">
+          <Box title="Group statistics">
+            <Data resource={activity}>
+              {(rows) =>
+                rows.length ? (
+                  rows.map((r, i) => (
+                    <div key={i} className="my-stat">
+                      <h2>{r.groups.title}</h2>
+                      <small>Last active · {date(r.last_active)}</small>
+                      <div className="stat-list">
+                        {[
+                          [MessageCircle, r.messages_count, "Messages"],
+                          [Star, r.xp, "XP"],
+                          [Trophy, r.level, "Level"],
+                          [BookOpen, r.reputation, "Reputation"],
+                        ].map(([Icon, n, label]) => (
+                          <div key={label}>
+                            <Icon />
+                            <b>{number(n)}</b>
+                            <small>{label}</small>
+                          </div>
+                        ))}
+                      </div>
                     </div>
+                  ))
+                ) : (
+                  <div className="no-stats">
+                    <Trophy />
+                    <h2>Start your first conversation</h2>
+                    <p>
+                      Send a message in a group with Yuki. Your recorded
+                      messages, XP and level will appear here after the next
+                      update.
+                    </p>
                   </div>
-                ))
-              ) : (
-                <div className="no-stats">
-                  <Trophy />
-                  <h2>Start your first conversation</h2>
-                  <p>
-                    Send a message in a group with Yuki. Your recorded messages,
-                    XP and level will appear here after the next update.
-                  </p>
-                </div>
-              )
-            }
-          </Data>
-        </Box>
+                )
+              }
+            </Data>
+          </Box>
+        </Paywall>
         <Box title="Group commands">
           {commands.map(([cmd, desc]) => (
             <div className="cmd" key={cmd}>

@@ -2,6 +2,11 @@ import React, { useState, useEffect } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import {
   Trophy,
+  Heart,
+  Send,
+  Wallet,
+  QrCode,
+  Coins,
   Crown,
   Download,
   Star,
@@ -42,41 +47,62 @@ export function PublicBoard() {
     </div>
   );
 }
-export function Board({ standalone = false }) {
-  const [period, choose] = useState("week"),
+export function Board({ standalone = false, donations = false }) {
+  const { navigate } = useApp();
+  const [support, toggle] = useState(donations || location.hash === "#donors"),
+    [period, choose] = useState("all"),
     [copied, set] = useState(false);
-  const ranks = useData("/leaderboard?window=" + period, 60000);
+  const donors = standalone ? support : donations;
+  const resource = useData(
+    (donors ? "/donations" : "/leaderboard") + "?window=" + period,
+    30000,
+  );
+  function select(on) {
+    if (standalone) {
+      toggle(on);
+      history.replaceState(null, "", on ? "#donors" : "#xp");
+    } else navigate(on ? 13 : 11);
+  }
+  async function share() {
+    const url = location.origin + "/leaderboard" + (donors ? "#donors" : "#xp");
+    try {
+      if (mini && webApp().isVersionAtLeast("6.1"))
+        webApp().openTelegramLink(
+          "https://t.me/share/url?url=" + encodeURIComponent(url),
+        );
+      else if (navigator.share)
+        await navigator.share({ url, title: "Yuki leaderboard" });
+      else {
+        await navigator.clipboard.writeText(url);
+        set(true);
+      }
+    } catch (e) {
+      if (e.name !== "AbortError") window.prompt("Copy leaderboard URL", url);
+    }
+  }
   return (
-    <div className="stack">
+    <div className="stack board-page">
       <div className="pro-title">
         <h1>Leaderboard</h1>
-        <button
-          onClick={async () => {
-            const url = location.origin + "/leaderboard";
-            try {
-              if (mini && webApp().isVersionAtLeast("6.1"))
-                webApp().openTelegramLink(
-                  "https://t.me/share/url?url=" + encodeURIComponent(url),
-                );
-              else if (navigator.share)
-                await navigator.share({ url, title: "Yuki leaderboard" });
-              else {
-                await navigator.clipboard.writeText(url);
-                set(true);
-              }
-            } catch (e) {
-              if (e.name !== "AbortError")
-                window.prompt("Copy leaderboard URL", url);
-            }
-          }}
-        >
+        <button onClick={share}>
           <Share2 />
           {copied ? "Copied" : "Share"}
         </button>
       </div>
+      <div className="board-switch">
+        <button aria-pressed={!donors} onClick={() => select(false)}>
+          <Trophy />
+          Member XP
+        </button>
+        <button aria-pressed={donors} onClick={() => select(true)}>
+          <Heart />
+          Top donors
+        </button>
+      </div>
+      {donors && <Donate ready={resource.data?.ready} />}
       <Box className="rank-box">
         <div className="pro-title">
-          <h2>Top 50 by XP</h2>
+          <h2>{donors ? "Top supporters" : "Top 50 by XP"}</h2>
           <div className="period">
             {[
               ["week", "7 days"],
@@ -93,9 +119,10 @@ export function Board({ standalone = false }) {
           </div>
         </div>
         {!standalone && <Identity />}
-        <Data resource={ranks}>
-          {(list) =>
-            list.length ? (
+        <Data resource={resource}>
+          {(d) => {
+            const list = donors ? d.leaders : d;
+            return list.length ? (
               <ol>
                 {list.map((r, i) => (
                   <li key={r.alias}>
@@ -103,24 +130,142 @@ export function Board({ standalone = false }) {
                     <div className="min-w-0 flex-1">
                       <b>{r.alias}</b>
                       <small className="block">
-                        {number(r.messages)} messages
+                        {donors
+                          ? number(r.donations) +
+                            (r.donations === 1 ? " donation" : " donations")
+                          : number(r.messages) + " messages"}
                       </small>
                     </div>
-                    <strong>{number(r.xp)} XP</strong>
+                    <strong>
+                      {donors ? (
+                        <>
+                          <span className="mini-star">★</span> {number(r.stars)}
+                        </>
+                      ) : (
+                        number(r.xp) + " XP"
+                      )}
+                    </strong>
                   </li>
                 ))}
               </ol>
             ) : (
-              <Empty text="No activity recorded yet." />
-            )
-          }
+              <Empty
+                text={
+                  donors
+                    ? "No donations in this period yet."
+                    : "No activity recorded yet."
+                }
+              />
+            );
+          }}
         </Data>
         <small className="block mt-4">
-          Combined activity across Yuki groups. Players use private aliases.
-          Scores update every minute.
+          {donors
+            ? "Only verified donations count. Refunds are deducted."
+            : "Combined activity across Yuki groups."}{" "}
+          Rankings use aliases and refresh every 30 seconds.
         </small>
       </Box>
     </div>
+  );
+}
+function Donate({ ready }) {
+  const { notify, refresh } = useApp();
+  const [amount, set] = useState("50"),
+    [order, view] = useState(null),
+    [busy, wait] = useState(false);
+  const bot = useData(mini ? null : "/auth/bot");
+  const valid = /^\d{1,5}$/.test(amount) && +amount > 0 && +amount <= 10000;
+  async function donate() {
+    wait(true);
+    try {
+      const invoice = await api("/donations", { amount: +amount });
+      view(invoice);
+      refresh();
+    } catch (e) {
+      notify(e.message, true);
+    } finally {
+      wait(false);
+    }
+  }
+  return (
+    <Box className="support-card">
+      <div className="star-scene" aria-hidden="true">
+        <div>★</div>
+        <span>✦</span>
+        <i>✦</i>
+      </div>
+      <h2>Support Yuki</h2>
+      <p>Help keep Yuki running with a one-time gift of Telegram Stars.</p>
+      {mini ? (
+        <>
+          <div className="gift-options">
+            {[10, 50, 100, 500].map((n) => (
+              <button
+                key={n}
+                aria-pressed={+amount === n}
+                onClick={() => set(String(n))}
+              >
+                <span>★</span>
+                {n}
+              </button>
+            ))}
+          </div>
+          <label className="custom-stars">
+            <span>Custom amount</span>
+            <input
+              aria-label="Custom amount"
+              inputMode="numeric"
+              value={amount}
+              maxLength={5}
+              onChange={(e) => set(e.target.value)}
+            />
+            <b>Stars</b>
+          </label>
+          {!valid && <small>Use a whole number from 1 to 10,000.</small>}
+          <button
+            className="gift-cta"
+            disabled={!ready || busy || !valid}
+            onClick={donate}
+          >
+            <Heart />
+            {busy
+              ? "Preparing invoice…"
+              : valid
+                ? "Donate " + number(+amount) + " Stars"
+                : "Donate Stars"}
+          </button>
+        </>
+      ) : (
+        <Data resource={bot}>
+          {(b) => (
+            <a
+              className="btn gift-cta"
+              href={"https://t.me/" + b.username + "?start=donate"}
+            >
+              <Send />
+              Donate in Telegram
+            </a>
+          )}
+        </Data>
+      )}
+      {ready === false && (
+        <p role="alert">Donations are paused while billing is being set up.</p>
+      )}
+      <small>
+        Public rankings show your alias and total Stars. Donations don’t unlock
+        Pro.
+      </small>
+      {order && (
+        <Checkout
+          order={order}
+          close={() => {
+            view(null);
+            refresh();
+          }}
+        />
+      )}
+    </Box>
   );
 }
 function Identity() {
@@ -181,7 +326,8 @@ function Checkout({ order, close }) {
     <Modal title={names[provider]} close={close}>
       <div className="stack checkout">
         <b>
-          {order.terms.name} · {duration(order.terms.days)} ·{" "}
+          {order.terms.name} ·{" "}
+          {order.terms.days > 0 && duration(order.terms.days) + " · "}
           {c.usdt ? c.usdt + " USDT" : price(order.amount, order.currency)}
         </b>
         {state === "pending" ? (
@@ -279,7 +425,9 @@ function Checkout({ order, close }) {
         ) : complete ? (
           <div className="my-rank">
             <Check />
-            Payment verified · Pro active
+            {order.terms.kind === "donation"
+              ? "Donation verified · Thank you!"
+              : "Payment verified · Pro active"}
           </div>
         ) : (
           <p>
@@ -449,80 +597,144 @@ function Plan({ data }) {
       set(false);
     }
   }
-  const available = data.active ? [data.terms] : data.plans;
+  const available = data.plans;
+  const { me } = useApp();
+  const icons = {
+    stars: Star,
+    razorpay: QrCode,
+    nowpayments: Coins,
+    binance: Wallet,
+  };
   return (
     <div className="stack">
-      {!data.active && (
+      <div className="pass-intro">
         <div>
-          <h1>Choose your plan</h1>
-          <p>One-time payment · No automatic renewal</p>
+          <small>
+            <Crown /> YUKI PRO
+          </small>
+          <h1>{data.active ? "Premium access" : "Choose your plan"}</h1>
+          <p>
+            {data.active
+              ? data.until
+                ? data.terms.name + " · Active until " + date(data.until)
+                : "All tools included with your owner account."
+              : "One payment. No automatic renewal."}
+          </p>
         </div>
-      )}
-      {available.map((plan) => (
-        <Box key={plan.id} className="pro-card">
-          <div className="pro-title">
-            <h2>
-              <Crown /> {plan.name}
-            </h2>
-            <span className="pill">
-              {data.active ? "Active" : duration(plan.days)}
-            </span>
-          </div>
-          {plan.description && <p>{plan.description}</p>}
-          {data.active && (
-            <p>
-              {data.until
-                ? "Access until " + date(data.until)
-                : "Included with your owner account."}
-            </p>
-          )}
-          <div className="perks">
-            <span>
-              <CalendarRange />
-              {plan.history_days}-day activity history
-            </span>
-            {plan.groups && (
-              <span>
-                <ChartNoAxesCombined />
-                Group growth and peak hours for admins
+        {me.owner && !mini && (
+          <a className="btn" href="/owner#plans">
+            Manage plans <ChevronRight />
+          </a>
+        )}
+      </div>
+      {!!data.premium_tools?.length && (
+        <details className="premium-list">
+          <summary>
+            {data.premium_tools.length} premium tools included with every pass
+          </summary>
+          <div>
+            {data.premium_tools.map((v) => (
+              <span key={v}>
+                <Check />
+                {v}
               </span>
-            )}
-            {plan.csv && (
-              <span>
-                <Download />
-                Downloadable CSV reports
-              </span>
-            )}
-          </div>
-          {!data.active &&
-            Object.entries(plan.offers).map(([key, priceInfo]) => (
-              <button
-                className="offer"
-                key={key}
-                onClick={() =>
-                  review({ provider: key, plan, revision: data.revision })
-                }
-              >
-                <span>{names[key]}</span>
-                <b>{price(...priceInfo)}</b>
-                <ChevronRight />
-              </button>
             ))}
-        </Box>
-      ))}
+          </div>
+        </details>
+      )}
+      {data.active && <h2>Published plans</h2>}
+      <div className="pass-grid">
+        {available.map((plan) => (
+          <Box key={plan.id} className="pro-card">
+            <div className="pro-title">
+              <h2>
+                <Crown /> {plan.name}
+              </h2>
+              <span className="pill">{duration(plan.days)}</span>
+            </div>
+            {plan.description && <p>{plan.description}</p>}
+            <div className="perks">
+              <span>
+                <CalendarRange />
+                {plan.history_days}-day activity history
+              </span>
+              {plan.groups && (
+                <span>
+                  <ChartNoAxesCombined />
+                  Group growth and peak hours for admins
+                </span>
+              )}
+              {plan.csv && (
+                <span>
+                  <Download />
+                  Downloadable CSV reports
+                </span>
+              )}
+            </div>
+            <div className="offer-stack">
+              {Object.entries(plan.listed || plan.offers).map(
+                ([key, priceInfo]) => {
+                  const Icon = icons[key],
+                    buyable =
+                      !!plan.offers[key] &&
+                      data.ready !== false &&
+                      !data.active;
+                  return buyable ? (
+                    <button
+                      className="offer"
+                      key={key}
+                      onClick={() =>
+                        review({ provider: key, plan, revision: data.revision })
+                      }
+                    >
+                      <Icon />
+                      <span>{names[key]}</span>
+                      <b>{price(...priceInfo)}</b>
+                      <ChevronRight />
+                    </button>
+                  ) : (
+                    <div key={key} className="price-line">
+                      <Icon />
+                      <span>{names[key]}</span>
+                      <b>{price(...priceInfo)}</b>
+                    </div>
+                  );
+                },
+              )}
+              {!data.active &&
+                (!Object.keys(plan.offers).length || data.ready === false) && (
+                  <small>
+                    {data.ready === false
+                      ? "Checkout is paused while billing is being set up."
+                      : mini
+                        ? "Stars checkout is unavailable for this plan."
+                        : "Browser checkout is unavailable for this plan."}
+                  </small>
+                )}
+              {data.active &&
+                !Object.keys(plan.listed || plan.offers).length && (
+                  <small>No price set for this channel.</small>
+                )}
+            </div>
+          </Box>
+        ))}
+      </div>
       {!available.length && (
         <Box title="Yuki Pro">
-          Purchases are not available yet. Your weekly report is free.
+          {me.owner
+            ? "No active plan yet. In Super Admin, edit a draft, set a price and choose Active."
+            : "No plans published yet. Your weekly report is free."}
         </Box>
       )}
       <Reports key={data.terms?.id || "free"} terms={data.terms} />
       {data.orders.length > 0 && (
-        <Box title="Purchase history">
+        <Box title="Payments & donations">
           {data.orders.map((r) => (
             <div className="order-row" key={r.id}>
               <div>
                 <b>
-                  {r.terms.name} · {duration(r.terms.days)}
+                  {r.terms.name}{" "}
+                  {r.terms.days > 0 && " · " + duration(r.terms.days)}
                   <br />
                   {price(r.amount, r.currency)} · {names[r.provider]}
                 </b>

@@ -137,7 +137,9 @@ async def initiate(row):
     if p == "stars":
         url = await t.bot.create_invoice_link(
             title=name,
-            description=f"{label} of access with {terms.get('history_days', 90)} days of activity history. One-time purchase.",
+            description="Voluntary support for Yuki. Your alias and total Stars appear on the donor leaderboard. No Pro access."
+            if terms.get("kind") == "donation"
+            else f"{label} of access with {terms.get('history_days', 90)} days of activity history. One-time purchase.",
             payload=oid,
             currency="XTR",
             provider_token="",
@@ -432,10 +434,16 @@ async def receipt(message):
     if not row:
         raise ValueError("Unmatched Stars receipt")
     refund = bool(message.refunded_payment)
-    from .plans import snapshot
+    from .plans import donated, snapshot
 
-    terms = snapshot(row)
     if await settle(row, payment.telegram_payment_charge_id, refund):
+        if donated(row):
+            return await message.answer(
+                "Your Stars donation was refunded."
+                if refund
+                else f"Thank you for supporting Yuki with {row['amount']} Stars! See the leaderboard with /donate."
+            )
+        terms = snapshot(row)
         await message.answer(
             f"Your {terms.name} purchase was refunded."
             if refund

@@ -230,17 +230,28 @@ begin
  else return false;
  end if;
  insert into mod_log(user_id,admin_name,action,reason,source)
- values(buyer,'Yuki',case when refund then 'pro_refund' else 'pro_purchase' end,gateway||' · '||oid::text,'bot');
+ values(buyer,'Yuki',case when item.checkout#>>'{terms,kind}'='donation' then case when refund then 'donation_refund' else 'donation' end when refund then 'pro_refund' else 'pro_purchase' end,gateway||' · '||oid::text,'bot');
  return true;
 end $$;
 create or replace function yuki_until(buyer bigint) returns timestamptz language plpgsql stable as $$
 declare until_at timestamptz; payment record;
 begin
- for payment in select paid_at, coalesce((checkout #>> '{terms,days}')::int,30) duration from yuki_orders where user_id=buyer and state='paid' order by paid_at,id loop
+ for payment in select paid_at, coalesce((checkout #>> '{terms,days}')::int,30) duration from yuki_orders where user_id=buyer and state='paid' and checkout#>>'{terms,kind}' is distinct from 'donation' order by paid_at,id loop
    until_at:=greatest(until_at,payment.paid_at)+make_interval(days=>payment.duration);
  end loop;
  return until_at;
 end $$;
+create index if not exists donor_totals on yuki_orders(paid_at,user_id) where state='paid' and provider='stars' and checkout #>> '{terms,kind}'='donation';
+create or replace function yuki_donors(period_days integer) returns jsonb language sql stable as $$
+ select coalesce(jsonb_agg(d order by stars desc,user_id),'[]') from (
+  select user_id,sum(amount) stars,count(*) donations from yuki_orders
+  where state='paid' and provider='stars' and currency='XTR' and checkout #>> '{terms,kind}'='donation'
+  and (period_days=0 or paid_at>=current_date-6)
+  group by user_id order by stars desc,user_id limit 50
+ ) d
+$$;
+revoke execute on function yuki_donors(integer) from public,anon,authenticated;
+grant execute on function yuki_donors(integer) to service_role;
 create or replace function yuki_ranks(period_days integer) returns jsonb language sql stable as $$
  select coalesce(jsonb_agg(x),'[]') from (
    select user_id,sum(xp) xp,sum(messages) messages from (

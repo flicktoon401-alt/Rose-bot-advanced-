@@ -269,6 +269,7 @@ def test_mini_signature():
 
 @pytest.mark.asyncio
 async def test_mini_session_and_personal_data(web, monkeypatch):
+    monkeypatch.setattr(db, "get", AsyncMock(return_value=[]))
     raw = launch(config.TOKEN, int(time.time()))
     assert (
         await web.post("/api/auth/mini", json={"init_data": raw + "x"})
@@ -365,3 +366,119 @@ async def test_plan_catalog_access_and_versions(web, monkeypatch):
     )
     assert (await web.get(path)).status_code == 403
     assert (await web.put(path, json=payload)).status_code == 403
+
+
+@pytest.mark.asyncio
+async def test_owner_controls_bot_and_api_locks(web, monkeypatch):
+    from bot import premium, plans
+    from bot.handlers import commands
+    from types import SimpleNamespace
+    from datetime import timedelta
+
+    monkeypatch.setattr(premium, "_cache", None)
+    saved = []
+
+    async def get(table, **q):
+        assert table == "mod_log" and q["action"] == "eq.premium_locks"
+        return saved
+
+    async def record(c, actor, action, reason, source):
+        assert c is None and actor[0] == 123 and source == "web"
+        saved.insert(0, dict(id=db.uid(), reason=reason))
+        return saved[0]
+
+    monkeypatch.setattr(db, "get", get)
+    monkeypatch.setattr(db, "log", record)
+    monkeypatch.setattr(plans, "orders_available", AsyncMock(return_value=True))
+    monkeypatch.setattr(plans, "current", AsyncMock(return_value=plans.initial()))
+    monkeypatch.setattr(plans, "entitlement_for", AsyncMock(return_value=None))
+    await login(web)
+    path = "/api/owner/features"
+    payload = {"revision": "initial", "locked": ["ai", "giveaway", "schedule"]}
+    assert (await web.put(path, json=payload)).status_code == 403
+    monkeypatch.setattr(config, "OWNER", 123)
+    assert (await web.get(path)).json()["locked"] == []
+    assert (
+        await web.put(path, json={**payload, "locked": ["bogus"]})
+    ).status_code == 422
+    assert (await web.put(path, json=payload)).status_code == 200
+    assert (await web.put(path, json=payload)).status_code == 409
+    assert (await web.get("/api/access")).json()["locked"] == {}
+    monkeypatch.setattr(config, "OWNER", 999)
+    assert set((await web.get("/api/access")).json()["locked"]) == set(
+        payload["locked"]
+    )
+    t.role.return_value = "admin"
+    response = await web.patch(
+        "/api/groups/-123/settings", json={"ai_moderation": True}
+    )
+    assert response.status_code == 403 and response.json()["premium"] == "ai"
+    response = await web.post(
+        "/api/groups/-123/engagement/giveaway",
+        json={"body": "Gift", "due": db.now().isoformat()},
+    )
+    assert response.status_code == 403 and response.json()["premium"] == "giveaway"
+    msg = SimpleNamespace(
+        chat=SimpleNamespace(id=123), from_user=SimpleNamespace(id=123, full_name="Ana")
+    )
+    with pytest.raises(premium.Locked):
+        await commands.command(
+            msg,
+            dict(chat_id=-123, s=config.Settings(), disabled_commands=[]),
+            "remind",
+            "20m call",
+            "admin",
+        )
+    await premium.require(123, "faq")
+    plans.entitlement_for.return_value = (plans.LEGACY, db.now() + timedelta(days=1))
+    await premium.require(123, "ai")
+    assert (await web.get("/api/access")).json()["locked"] == {}
+
+
+@pytest.mark.asyncio
+async def test_donation_separate_from_pass(web, monkeypatch):
+    from bot import plans, billing
+    from api.routes import pro
+    from datetime import timedelta
+
+    await login(web)
+    monkeypatch.setattr(plans, "orders_available", AsyncMock(return_value=True))
+    path = "/api/donations"
+    assert (await web.post(path, json={"amount": 20})).status_code == 403
+    response = await web.post(
+        "/api/auth/mini", json={"init_data": launch(config.TOKEN, int(time.time()))}
+    )
+    web.headers["Authorization"] = "Bearer " + response.json()["token"]
+    for bad in [0, -1, 10001, 1.5, True]:
+        assert (await web.post(path, json={"amount": bad})).status_code == 422
+    row = dict(
+        id=db.uid(),
+        user_id=321,
+        amount=50,
+        currency="XTR",
+        provider="stars",
+        created_at=db.now().isoformat(),
+        expires_at=(db.now() + timedelta(minutes=10)).isoformat(),
+        state="pending",
+        checkout={
+            "terms": {"name": "Support Yuki", "kind": "donation", "days": 0},
+            "invoice": "https://t.me/test",
+        },
+    )
+    monkeypatch.setattr(billing, "create", AsyncMock(return_value=row))
+    response = await web.post(path, json={"amount": 50})
+    assert (
+        response.status_code == 200 and response.json()["terms"]["kind"] == "donation"
+    )
+    billing.create.assert_awaited_once_with(
+        321, "stars", (50, "XTR"), row["checkout"]["terms"]
+    )
+    assert (
+        plans.entitlement([dict(row, paid_at=db.now().isoformat())], db.now()) is None
+    )
+    monkeypatch.setattr(
+        db, "rpc", AsyncMock(return_value=[dict(user_id=321, stars=50, donations=1)])
+    )
+    assert (await web.get(path)).json() == dict(
+        ready=True, leaders=[dict(alias=pro.alias(321), stars=50, donations=1)]
+    )

@@ -345,12 +345,44 @@ function Manager({ data }) {
           New plan
         </button>
       </div>
+      {tab === "plans" && (
+        <div className="visibility-note">
+          <div>
+            <Star />
+            <b>Mini App</b>
+            <span>
+              {plans.filter((p) => data.channels?.[p.id]?.mini).length} priced
+              in Stars
+            </span>
+          </div>
+          <div>
+            <Wallet />
+            <b>Website</b>
+            <span>
+              {plans.filter((p) => data.channels?.[p.id]?.web).length} with
+              checkout
+            </span>
+          </div>
+          <small>
+            {plans.some((p) => p.state === "active")
+              ? "Only active plans are public. Set a Stars price for purchases inside Telegram."
+              : "No published plans. Edit a draft, add a price and choose Active."}
+          </small>
+        </div>
+      )}
       {!data.ready && (
         <div className="plan-alert">
           <Info />
           <div>
             You can save plans now. Purchases stay off until the billing SQL is
-            applied in Supabase.
+            applied in Supabase.{" "}
+            <a
+              href="https://github.com/flicktoon401-alt/Rose-bot-advanced-/blob/main/billing_upgrade.sql"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Open billing SQL
+            </a>
           </div>
         </div>
       )}
@@ -420,6 +452,16 @@ function Manager({ data }) {
               {p.csv ? " · CSV exports" : ""}
             </div>
             <Prices plan={p} />
+            {p.state === "active" && data.channels?.[p.id] && (
+              <small className="block mt-3">
+                {!data.ready
+                  ? "Checkout paused · billing setup needed"
+                  : "Mini App · " +
+                    (data.channels[p.id].mini ? "Ready" : "Add Stars price") +
+                    "  /  Web · " +
+                    (data.channels[p.id].web ? "Ready" : "Check prices & keys")}
+              </small>
+            )}
             <div className="plan-tools">
               <button onClick={() => set(p)}>
                 <Pencil />

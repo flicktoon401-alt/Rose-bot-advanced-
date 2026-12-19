@@ -2,6 +2,7 @@ import React, { useState, useEffect } from "react";
 import {
   Wallet,
   Tags,
+  LockKeyhole,
   Crown,
   LayoutGrid,
   Users,
@@ -51,6 +52,7 @@ import { Trend } from "../charts/Trends";
 import { Profile } from "./People";
 import "./owner.css";
 import Plans from "./Plans";
+import Features from "./Features";
 
 const pages = {
   overview: [
@@ -88,6 +90,12 @@ const pages = {
     Tags,
     Plans,
     "Manage pricing, access and features for new purchases.",
+  ],
+  features: [
+    "Feature locks",
+    LockKeyhole,
+    Features,
+    "Choose which tools require a Yuki Pro pass.",
   ],
   payments: [
     "Payments",
@@ -159,6 +167,7 @@ export default function Owner() {
           {Object.entries(pages).map(([id, [name, Icon]]) => (
             <React.Fragment key={id}>
               {id === "overview" && <small>Management</small>}
+              {id === "plans" && <small>Monetization</small>}
               {id === "broadcast" && <small>Operations</small>}
               <button
                 className={id === key ? "selected" : ""}
@@ -237,14 +246,35 @@ export default function Owner() {
               </a>
             )}
           </div>
-          <Data resource={resource}>
-            {(d) => (
-              <View
-                d={d}
-                groups={new Map(d.groups.map((g) => [g.chat_id, g]))}
-              />
-            )}
-          </Data>
+          {["overview", "payments", "plans", "features"].includes(key) && (
+            <div className="owner-jump">
+              {["plans", "features", "payments"].map((id) => {
+                const [label, Icon] = pages[id];
+                return (
+                  <a
+                    key={id}
+                    href={"#" + id}
+                    aria-current={key === id ? "page" : undefined}
+                  >
+                    <Icon />
+                    {label}
+                  </a>
+                );
+              })}
+            </div>
+          )}
+          {["plans", "features", "payments"].includes(key) ? (
+            <View />
+          ) : (
+            <Data resource={resource}>
+              {(d) => (
+                <View
+                  d={d}
+                  groups={new Map(d.groups.map((g) => [g.chat_id, g]))}
+                />
+              )}
+            </Data>
+          )}
         </article>
       </main>
     </div>
@@ -587,7 +617,9 @@ function LogTable({ rows, groups }) {
         r.user_id,
         r.action === "plan_catalog"
           ? "Updated plans and prices"
-          : r.reason || "—",
+          : r.action === "premium_locks"
+            ? "Updated feature access"
+            : r.reason || "—",
         r.source,
         date(r.created_at),
       ])}
@@ -844,7 +876,9 @@ function Payments() {
                 .slice(0, 25)
                 .map((o) => [
                   date(o.created_at),
-                  o.terms.name + " · " + o.terms.days + "d",
+                  o.terms.kind === "donation"
+                    ? "Stars donation"
+                    : o.terms.name + " · " + o.terms.days + "d",
                   labels[o.provider],
                   amount(o.amount, o.currency),
                   pretty(o.state),

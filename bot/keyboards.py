@@ -2,9 +2,11 @@ from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup, WebAppInfo
 from . import config
 
 
-def mini_app(chat_id=None):
+def mini_app(chat_id=None, *, page=None):
     """Telegram only allows inline web_app buttons in private bot chats."""
     path = "/app" if chat_id is None else f"/app?group={chat_id}"
+    if page in ("donate", "premium"):
+        path = "/app?page=" + page
     return WebAppInfo(url=config.PANEL + path)
 
 

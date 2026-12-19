@@ -1,3 +1,4 @@
+from bot import premium
 from fastapi import APIRouter, Depends, HTTPException
 from bot import config, db, utils as t
 from bot.handlers.commands import COMMANDS, backup, restore
@@ -22,6 +23,7 @@ async def read(c: int, user: User = Depends(member)):
 
 @router.patch("/settings")
 async def write(c: int, data: dict, user: User = Depends(admin)):
+    await premium.settings(user.id, data)
     await t.check_channel(data.get("log_channel"), user.id)
     s = await db.settings(c, data)
     await db.log(c, user.actor, "settings", reason=", ".join(data.keys()), source="web")
@@ -32,6 +34,7 @@ async def write(c: int, data: dict, user: User = Depends(admin)):
 async def roles(c: int, u: int, role: str, user: User = Depends(admin)):
     if user.role != "owner":
         raise PermissionError("Group owner required.")
+    await premium.require(user.id, "roles")
     if role == "remove":
         await db.remove("group_roles", chat_id=c, user_id=u)
     elif role in ("moderator", "admin"):
@@ -43,6 +46,7 @@ async def roles(c: int, u: int, role: str, user: User = Depends(admin)):
 
 @router.get("/backup")
 async def export(c: int, user: User = Depends(admin)):
+    await premium.require(user.id, "backup")
     await db.log(c, user.actor, "backup", source="web")
     return backup(await db.group(c))
 
@@ -102,6 +106,7 @@ async def raid_status(c: int, user: User = Depends(member)):
 async def raid_mode(c: int, enable: bool, user: User = Depends(admin)):
     from bot.handlers.community import raid
 
+    await premium.require(user.id, "raid")
     seconds = (await db.group(c))["s"].raid_duration if enable else 0
     await raid(c, seconds)
     await db.log(c, user.actor, "raid", reason=f"{seconds} seconds", source="web")

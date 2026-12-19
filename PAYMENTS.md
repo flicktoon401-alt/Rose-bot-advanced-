@@ -40,3 +40,15 @@ The relay provides history only. Customers transfer the exact displayed six-deci
 - The bot recovers missed Stars receipts using Telegram's transaction ledger. Telegram refund updates revoke the matching credit. The database prevents duplicate credits and recalculates entitlement from the remaining paid orders. Reconcile external disputes and refunds with the provider directly. These do not automatically revoke a completed pass. After verifying a full external refund, a trusted database operator can call the service-only `yuki_settle` function with the original order, receipt, buyer, provider, amount and currency and the refund flag set to true.
 - Users can send `/paysupport` with their order ID and a short description. Review requests by filtering the owner's audit log by `payment_support`. Respond to the affected customer directly. Never request an OTP, card PIN, wallet secret or Binance credentials.
 - `/leaderboard` is public. The standings combine earned XP across groups, with messages as a tiebreaker. Seven-day scores use UTC days. The page returns aliases and counts only. Changing JWT_SECRET changes the aliases and ends existing sessions. Before migration a cached backend fallback aggregates the existing stats. Apply the SQL migration before growing to large groups.
+
+## Feature locks
+
+Open **Super Admin → Feature locks** at `/owner#features`. Each tool starts free. Select the tools to mark Pro and press **Save locks**. This policy applies across all groups. Publish an active plan first to ensure customers can subscribe. A Stars price enables Mini App checkout. Browser checkout requires a web price and merchant configuration. Published plans appear even when checkout is unavailable. Drafts and archives stay private.
+
+Any paid, currently active pass unlocks the selected tools for the purchasing Telegram account. Group permissions remain required. The bot owner is exempt. The per-plan report limits, CSV and group reports remain separate benefits. Locking an editor limits future changes. Existing protections, scheduled jobs and saved replies continue to run for the group. Users can still cancel a scheduled job. The backend checks access in bot commands, PM settings, group API actions and backup imports. Preserve the private global `premium_locks` records in `mod_log` when pruning.
+
+## Stars donations
+
+Send `/donate` to Yuki or tap **Donate**. The Mini App accepts whole amounts from 1 to 10,000 Stars. Telegram confirms the payment. A donation gives no Pro entitlement. The public leaderboard at `/leaderboard#donors` shows the top 50 aliases, amounts and donation counts for seven UTC days or all time. Paid Pro passes, pending orders and refunds do not count. The XP leaderboard remains available separately. Use **Super Admin → Payments** to check individual orders.
+
+For existing Supabase projects, run [billing_upgrade.sql](billing_upgrade.sql) in the SQL Editor. It is repeatable. The previous billing schema also supports donations with a slower aggregate query. The upgrade adds the donor aggregate and distinct donation audit labels. No new environment variables are needed for Stars.

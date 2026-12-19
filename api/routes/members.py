@@ -1,3 +1,4 @@
+from bot import premium
 from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel, Field
 from bot import db, utils as t
@@ -39,6 +40,7 @@ class Action(BaseModel):
 @router.post("/members/{u}")
 async def moderate(c: int, u: int, data: Action, user: User = Depends(member)):
     t.authorize(user.role, data.action)
+    await premium.require(user.id, premium.COMMANDS.get(data.action))
     result = await act(c, u, data.action, user.actor, data.reason, data.seconds, "web")
     return {"message": result}
 

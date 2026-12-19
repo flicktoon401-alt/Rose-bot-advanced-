@@ -147,6 +147,16 @@ def missing(exc):
     )
 
 
+def donated(row):
+    return ((row.get("checkout") or {}).get("terms") or {}).get("kind") == "donation"
+
+
+def order_label(row):
+    if donated(row):
+        return {"name": "Stars donation", "kind": "donation", "days": 0}
+    return snapshot(row).model_dump()
+
+
 def snapshot(row):
     return Terms.model_validate(
         (row.get("checkout") or {}).get("terms") or LEGACY.model_dump()
@@ -158,6 +168,8 @@ def entitlement(paid, now):
     end = None
     active = None
     for row in paid:
+        if donated(row):
+            continue
         start = billing.stamp(row["paid_at"])
         terms = snapshot(row)
         if end and end > start:

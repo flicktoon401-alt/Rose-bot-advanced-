@@ -12,6 +12,8 @@ TOPICS = {
         "help": ("Browse commands and examples by topic", "warn"),
         "setup": ("Set up Yuki in a group", ""),
         "panel": ("Choose a group and manage its settings", ""),
+        "premium": ("Browse Yuki Pro plans and premium tools", ""),
+        "donate": ("Support Yuki with Stars and see top donors", ""),
         "dashboard": ("Open Yuki inside Telegram", ""),
         "commands": ("Open the command guide", ""),
         "id": ("Show your Telegram ID and, in a group, its chat ID", ""),
@@ -182,6 +184,10 @@ def welcome(first, username):
         [("＋ Add Yuki to a Group", add_link(username))],
         [("My Groups", "guide:groups"), ("Command Guide", "guide:help")],
         [("Setup Guide", "guide:setup")],
+        [
+            ("♛ Yuki Pro", mini_app(page="premium")),
+            ("⭐ Donate", mini_app(page="donate")),
+        ],
         [("❄️ Open Yuki Mini App", mini_app())],
     )
 
@@ -258,7 +264,17 @@ def group_start(title, username):
     )
 
 
-NAVIGATION = {"start", "help", "commands", "setup", "panel", "dashboard", "connect"}
+NAVIGATION = {
+    "donate",
+    "premium",
+    "start",
+    "help",
+    "commands",
+    "setup",
+    "panel",
+    "dashboard",
+    "connect",
+}
 
 
 def dashboard():

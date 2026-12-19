@@ -1,3 +1,4 @@
+import { Paywall } from "../components/Paywall";
 import React, { useState } from "react";
 import {
   request,
@@ -54,32 +55,36 @@ export function Profile({ row, close }) {
               </option>
             ))}
           </select>
-          {["tmute", "tban"].includes(action) && (
-            <label>
-              Duration in seconds
-              <input
-                type="number"
-                min="31"
-                max="31536000"
-                value={seconds}
-                onChange={(e) => duration(+e.target.value)}
-              />
-            </label>
-          )}
-          <textarea
-            placeholder={
-              action === "promote" ? "Custom title" : "Reason or note"
-            }
-            value={reason}
-            onChange={(e) => write(e.target.value)}
-          />
-          <Submit
-            onClick={async () => {
-              if (await mutate(path, { action, reason, seconds })) write("");
-            }}
+          <Paywall
+            feature={{ unapprove: "approve", resetxp: "xp" }[action] || action}
           >
-            Apply action
-          </Submit>
+            {["tmute", "tban"].includes(action) && (
+              <label>
+                Duration in seconds
+                <input
+                  type="number"
+                  min="31"
+                  max="31536000"
+                  value={seconds}
+                  onChange={(e) => duration(+e.target.value)}
+                />
+              </label>
+            )}
+            <textarea
+              placeholder={
+                action === "promote" ? "Custom title" : "Reason or note"
+              }
+              value={reason}
+              onChange={(e) => write(e.target.value)}
+            />
+            <Submit
+              onClick={async () => {
+                if (await mutate(path, { action, reason, seconds })) write("");
+              }}
+            >
+              Apply action
+            </Submit>
+          </Paywall>
         </div>
       </Box>
       <h2>Full history</h2>
@@ -194,20 +199,22 @@ export function Log() {
           </label>
         ))}
       </div>
-      <button
-        onClick={async () => {
-          try {
-            download(
-              "moderation.csv",
-              await (await request(url + "&download=true")).blob(),
-            );
-          } catch (e) {
-            notify(e.message, true);
-          }
-        }}
-      >
-        Export CSV
-      </button>
+      <Paywall feature="export_log">
+        <button
+          onClick={async () => {
+            try {
+              download(
+                "moderation.csv",
+                await (await request(url + "&download=true")).blob(),
+              );
+            } catch (e) {
+              notify(e.message, true);
+            }
+          }}
+        >
+          Export CSV
+        </button>
+      </Paywall>
       <Data resource={useData(url)}>
         {(rows) => (
           <>

@@ -4,7 +4,8 @@ from aiogram import Router
 from aiogram.types import CallbackQuery, ErrorEvent, Message, LinkPreviewOptions
 
 from .. import billing, config, db
-from ..keyboards import keys
+from ..keyboards import keys, mini_app
+from .. import premium
 from .. import utils as t
 from . import ai_mod, captcha, community, content, events, guide, locks
 from . import commands as cm
@@ -20,6 +21,21 @@ busy = {}
 async def private_page(user, section, arg=""):
     if section in ("help", "commands"):
         return guide.help_page(arg)
+    if section in ("donate", "premium"):
+        donation = section == "donate"
+        return (
+            "<b>Support Yuki</b>\n\nSend a voluntary Stars donation and see the top supporters. Donations do not include a Pro pass."
+            if donation
+            else "<b>Yuki Pro</b>\n\nSee plans and unlock premium tools for your account.",
+            keys(
+                [
+                    (
+                        "⭐ Donate Stars" if donation else "View plans",
+                        mini_app(page=section),
+                    )
+                ]
+            ),
+        )
     if section == "dashboard":
         return guide.dashboard()
     if section in ("panel", "connect", "groups"):
@@ -100,7 +116,8 @@ async def message(m: Message):
                 pm.pending.pop(u, None)
             section = (
                 arg
-                if cmd == "start" and arg in ("setup", "panel", "dashboard", "help")
+                if cmd == "start"
+                and arg in ("donate", "premium", "setup", "panel", "dashboard", "help")
                 else cmd
             )
             return await display(
@@ -119,6 +136,7 @@ async def message(m: Message):
                 t.authorize(await t.role(c, u, fresh=True), "set")
                 if k == "log_channel":
                     await t.check_channel(text, u)
+                await premium.settings(u, [k])
                 await db.settings(c, {k: text})
                 await db.log(c, (u, m.from_user.full_name), "setting", reason=k)
                 return await m.answer("Saved.")
@@ -266,7 +284,15 @@ async def errors(event: ErrorEvent):
         if q:
             await q.answer(msg, show_alert=True)
         elif m:
-            await m.answer(msg)
+            if isinstance(e, premium.Locked):
+                target = (
+                    mini_app(page="premium")
+                    if m.chat.type == "private"
+                    else f"https://t.me/{(await t.bot.me()).username}?start=premium"
+                )
+                await m.answer(msg, reply_markup=keys([("View Yuki Pro", target)]))
+            else:
+                await m.answer(msg)
         elif event.update.chat_member:
             await t.notify(event.update.chat_member.chat.id, msg)
         elif isinstance(e, (ValueError, PermissionError, t.TelegramBadRequest)):

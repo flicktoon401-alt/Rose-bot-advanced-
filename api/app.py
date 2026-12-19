@@ -6,7 +6,7 @@ from fastapi import FastAPI, Depends, Request
 from fastapi.responses import JSONResponse, FileResponse
 from fastapi.openapi.docs import get_swagger_ui_html
 from fastapi.staticfiles import StaticFiles
-from bot import config, db
+from bot import config, db, premium
 from . import auth
 from .routes import (
     broadcast,
@@ -64,6 +64,8 @@ async def protect(request: Request, call_next):
 
 @app.exception_handler(PermissionError)
 async def denied(request, e):
+    if isinstance(e, premium.Locked):
+        return JSONResponse({"detail": str(e), "premium": e.key}, 403)
     return JSONResponse({"detail": str(e)}, 403)
 
 

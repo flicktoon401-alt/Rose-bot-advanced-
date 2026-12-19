@@ -1,3 +1,4 @@
+import { Paywall } from "../components/Paywall";
 import React, { useState } from "react";
 import { useApp, useData, date, number } from "../api";
 import { Box, Table, Data, Submit } from "../components/common";
@@ -90,25 +91,27 @@ export function Prepare({ broadcast = false }) {
           </label>
         )}
       </div>
-      {["invite", "giveaway"].includes(kind) ? (
-        <input
-          className="mb-4"
-          value={body}
-          onChange={(e) => set(e.target.value)}
-          placeholder={kind === "invite" ? "Campaign name" : "Giveaway prize"}
-        />
-      ) : (
-        <Composer
-          value={body}
-          set={set}
-          media={media}
-          attach={attach}
-          fillings={false}
-        />
-      )}
-      <Submit onClick={send}>
-        {broadcast ? (due ? "Schedule broadcast" : "Send now") : "Create"}
-      </Submit>
+      <Paywall feature={kind === "post" ? "schedule" : kind}>
+        {["invite", "giveaway"].includes(kind) ? (
+          <input
+            className="mb-4"
+            value={body}
+            onChange={(e) => set(e.target.value)}
+            placeholder={kind === "invite" ? "Campaign name" : "Giveaway prize"}
+          />
+        ) : (
+          <Composer
+            value={body}
+            set={set}
+            media={media}
+            attach={attach}
+            fillings={false}
+          />
+        )}
+        <Submit onClick={send}>
+          {broadcast ? (due ? "Schedule broadcast" : "Send now") : "Create"}
+        </Submit>
+      </Paywall>
     </Box>
   );
 }
@@ -152,33 +155,42 @@ export default function Engagement() {
                   date(r.due),
                   r.winner || (r.closed ? "No winner" : "Open"),
                   r.closed && (
-                    <button onClick={() => action("reroll", r.id)}>
-                      Reroll
-                    </button>
+                    <Paywall feature="giveaway">
+                      <button onClick={() => action("reroll", r.id)}>
+                        Reroll
+                      </button>
+                    </Paywall>
                   ),
                 ])}
               />
             </Box>
-            <Box title="Campaigns">
-              <Table
-                cols={["Name", "Link", "Joins", "Active", "Conversion"]}
-                rows={d.links.map((r) => [
-                  r.name,
-                  r.link,
-                  r.joins,
-                  r.converted,
-                  r.joins
-                    ? Math.round((100 * r.converted) / r.joins) + "%"
-                    : "—",
-                ])}
-              />
-            </Box>
-            <Box title="Leaderboard">
-              <Table
-                cols={["Member", "XP"]}
-                rows={d.leaders.map((r) => [r.name || r.user_id, number(r.xp)])}
-              />
-            </Box>
+            <Paywall feature="invite">
+              <Box title="Campaigns">
+                <Table
+                  cols={["Name", "Link", "Joins", "Active", "Conversion"]}
+                  rows={d.links.map((r) => [
+                    r.name,
+                    r.link,
+                    r.joins,
+                    r.converted,
+                    r.joins
+                      ? Math.round((100 * r.converted) / r.joins) + "%"
+                      : "—",
+                  ])}
+                />
+              </Box>
+            </Paywall>
+            <Paywall feature="leaderboard">
+              <Box title="Leaderboard">
+                <Table
+                  cols={["Member", "XP"]}
+                  rows={d.leaders.map((r) => [
+                    r.name || r.user_id,
+                    number(r.xp),
+                  ])}
+                />
+              </Box>
+            </Paywall>
           </>
         )}
       </Data>

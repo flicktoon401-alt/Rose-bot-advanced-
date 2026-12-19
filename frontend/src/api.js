@@ -39,6 +39,7 @@ export function useData(path, ms = 0) {
   const { revision } = useApp(),
     [resource, set] = useState({});
   useEffect(() => {
+    if (!path) return;
     let closed = false;
     async function load() {
       try {

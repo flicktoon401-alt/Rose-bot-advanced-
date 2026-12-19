@@ -1,3 +1,4 @@
+from bot import premium
 import asyncio
 from typing import Literal
 from fastapi import APIRouter, Depends
@@ -23,6 +24,7 @@ async def report(c: int, user: User = Depends(admin)):
 
 @router.post("/broadcast")
 async def create(c: int, data: Broadcast, user: User = Depends(admin)):
+    await premium.require(user.id, "broadcast")
     if data.target == "users" and user.id != config.OWNER:
         raise PermissionError("Only the bot owner can contact all users.")
     if not data.body and not data.media:

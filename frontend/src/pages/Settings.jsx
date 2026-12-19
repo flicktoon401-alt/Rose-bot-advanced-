@@ -1,10 +1,11 @@
+import { Paywall } from "../components/Paywall";
 import React, { useState, useEffect } from "react";
 import { Trash2, Plus } from "lucide-react";
 import { api, request, useApp, useData, date, pretty, download } from "../api";
 import { Data, Box, Toggle, Table, Modal, Submit } from "../components/common";
 import { Composer, Preview } from "../components/Composer";
 function Fields({ d, title, fields }) {
-  const { mutate } = useApp(),
+  const { mutate, locked, fields: byKey } = useApp(),
     [changes, set] = useState({});
   const save = async (patch) => {
     if (await mutate("/settings", patch, "PATCH")) set({});
@@ -13,6 +14,11 @@ function Fields({ d, title, fields }) {
     <Box title={title}>
       <div className="fields">
         {fields.split(" ").map((k) => {
+          if (locked?.[byKey?.[k]])
+            return fields.split(" ").find((x) => byKey[x] === byKey[k]) ===
+              k ? (
+              <Paywall key={k} feature={byKey[k]} />
+            ) : null;
           const f = d.schema[k],
             v = changes[k] ?? d.settings[k],
             update = (x) => set({ ...changes, [k]: x });
@@ -470,57 +476,66 @@ function General({ d }) {
         title="Quiet hours"
         fields="night_mode night_start night_end slow_seconds busy_start busy_end"
       />
-      <Grid
-        d={d}
-        table="disabled_commands"
-        title="Enabled commands"
-        list={d.commands.filter(
-          (x) => !["panel", "help", "enable", "connect", "start"].includes(x),
-        )}
-      />
+      <Paywall feature="disabled_commands">
+        <Grid
+          d={d}
+          table="disabled_commands"
+          title="Enabled commands"
+          list={d.commands.filter(
+            (x) => !["panel", "help", "enable", "connect", "start"].includes(x),
+          )}
+        />
+      </Paywall>
       {group.role === "owner" && (
-        <Box title="Internal roles">
+        <Paywall feature="roles">
+          <Box title="Internal roles">
+            <div className="row">
+              <input
+                placeholder="User ID"
+                value={u}
+                onChange={(e) => who(e.target.value)}
+              />
+              <select onChange={(e) => choose(e.target.value)}>
+                <option>moderator</option>
+                <option>admin</option>
+                <option>remove</option>
+              </select>
+              <button
+                onClick={() =>
+                  mutate(
+                    "/roles/" + encodeURIComponent(u) + "?role=" + role,
+                    {},
+                  )
+                }
+              >
+                Assign
+              </button>
+            </div>
+            {d.roles.map((r) => (
+              <p key={r.user_id}>
+                {r.user_id} · {r.role}
+              </p>
+            ))}
+          </Box>
+        </Paywall>
+      )}
+      <Paywall feature="backup">
+        <Box title="Backup">
           <div className="row">
-            <input
-              placeholder="User ID"
-              value={u}
-              onChange={(e) => who(e.target.value)}
-            />
-            <select onChange={(e) => choose(e.target.value)}>
-              <option>moderator</option>
-              <option>admin</option>
-              <option>remove</option>
-            </select>
             <button
-              onClick={() =>
-                mutate("/roles/" + encodeURIComponent(u) + "?role=" + role, {})
+              onClick={async () =>
+                download("settings.json", await api(base + "/backup"))
               }
             >
-              Assign
+              Download JSON
             </button>
+            <Upload
+              label="Restore JSON"
+              onFile={(data) => mutate("/backup", data)}
+            />
           </div>
-          {d.roles.map((r) => (
-            <p key={r.user_id}>
-              {r.user_id} · {r.role}
-            </p>
-          ))}
         </Box>
-      )}
-      <Box title="Backup">
-        <div className="row">
-          <button
-            onClick={async () =>
-              download("settings.json", await api(base + "/backup"))
-            }
-          >
-            Download JSON
-          </button>
-          <Upload
-            label="Restore JSON"
-            onFile={(data) => mutate("/backup", data)}
-          />
-        </div>
-      </Box>
+      </Paywall>
       {group.role === "owner" && (
         <Box title="Danger zone">
           <button className="danger" onClick={() => modal(true)}>
@@ -561,19 +576,25 @@ function Editors({ d }) {
       <fieldset disabled={readonly} className="stack">
         {page === 3 && (
           <>
-            <Grid
-              d={d}
-              table="locks"
-              list={d.lock_types}
-              title="Content locks"
-            />
+            <Paywall feature="locks">
+              <Grid
+                d={d}
+                table="locks"
+                list={d.lock_types}
+                title="Content locks"
+              />
+            </Paywall>
             <Fields
               d={d}
               title="Enforcement"
               fields="lock_warn penalty_seconds"
             />
-            <List table="blocklist" d={d} />
-            <List table="allowlist" d={d} />
+            <Paywall feature="blocklist">
+              <List table="blocklist" d={d} />
+            </Paywall>
+            <Paywall feature="allowlist">
+              <List table="allowlist" d={d} />
+            </Paywall>
             <Fields
               d={d}
               title="Antiflood"
@@ -588,7 +609,9 @@ function Editors({ d }) {
               title="Verification"
               fields="captcha captcha_timeout captcha_text welcome_mute accept_rules intro_question"
             />
-            <Raid />
+            <Paywall feature="raid">
+              <Raid />
+            </Paywall>
             <Fields
               d={d}
               title="Raid protection"
@@ -603,14 +626,16 @@ function Editors({ d }) {
               }
               fields="ai_moderation ai_action ai_threshold ai_faq"
             />
-            <Box title="FAQ knowledge">
-              <textarea
-                rows="5"
-                value={body}
-                onChange={(e) => set(e.target.value)}
-              />
-              <Submit onClick={() => mutate("/knowledge", { body })} />
-            </Box>
+            <Paywall feature="faq">
+              <Box title="FAQ knowledge">
+                <textarea
+                  rows="5"
+                  value={body}
+                  onChange={(e) => set(e.target.value)}
+                />
+                <Submit onClick={() => mutate("/knowledge", { body })} />
+              </Box>
+            </Paywall>
           </>
         )}
         {page === 4 && (
@@ -621,7 +646,9 @@ function Editors({ d }) {
               fields="clean_welcome clean_service auto_delete private_rules"
             />
             {["welcome", "goodbye", "rules"].map((k) => (
-              <Greetings key={k + d.settings[k]} d={d} k={k} />
+              <Paywall key={k} feature={k === "rules" ? "rules" : "greetings"}>
+                <Greetings key={k + d.settings[k]} d={d} k={k} />
+              </Paywall>
             ))}
           </>
         )}
@@ -632,8 +659,12 @@ function Editors({ d }) {
               title="Reply behavior"
               fields="private_notes delete_trigger"
             />
-            <Library d={d} table="notes" />
-            <Library d={d} table="filters" />
+            <Paywall feature="notes">
+              <Library d={d} table="notes" />
+            </Paywall>
+            <Paywall feature="filters">
+              <Library d={d} table="filters" />
+            </Paywall>
           </>
         )}
         {page === 6 && (
@@ -644,7 +675,9 @@ function Editors({ d }) {
               fields="warn_limit warn_mode penalty_seconds"
             />
             <Restrictions />
-            <Federation />
+            <Paywall feature="federation">
+              <Federation />
+            </Paywall>
           </>
         )}
         {page === 9 && <General d={d} />}

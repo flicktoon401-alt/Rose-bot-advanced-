@@ -12,7 +12,7 @@ from pydantic import BaseModel, StrictInt
 from fastapi.responses import Response
 
 from api.auth import session, member, User, owner
-from bot import db, config, billing, plans
+from bot import db, config, billing, plans, premium
 
 router = APIRouter()
 boards = {}
@@ -103,7 +103,7 @@ def exposed(order):
     return {
         **{k: order[k] for k in fields},
         "state": state,
-        "terms": plans.snapshot(order).model_dump(),
+        "terms": plans.order_label(order),
         "checkout": {k: v for k, v in order["checkout"].items() if k != "terms"}
         if state == "pending"
         else {},
@@ -124,19 +124,35 @@ async def summary(user: User = Depends(session)):
         if ready
         else []
     )
-    catalog = await plans.current() if ready and not active else None
+    catalog, policy = await asyncio.gather(plans.current(), premium.read())
     available = []
-    if catalog:
-        for item in catalog.plans:
+    for item in catalog.plans:
+        if item.state == "active":
             offers = item.offers(user.mini)
-            if offers:
-                available.append({**item.terms(), "offers": offers})
+            # Show the published catalog even when this channel cannot take payments.
+            available.append(
+                {
+                    **item.terms(),
+                    "offers": offers,
+                    "listed": {
+                        k: (n, plans.CURRENCIES[k])
+                        for k, n in item.prices.model_dump().items()
+                        if n and (k == "stars") == user.mini
+                    },
+                }
+            )
     return dict(
         alias=alias(user.id),
+        ready=ready,
+        premium_tools=[
+            premium.FEATURES[k]["label"]
+            for k in sorted(policy[1])
+            if k in premium.FEATURES
+        ],
         active=bool(active),
         terms=active,
         until=until,
-        revision=catalog.revision if catalog else None,
+        revision=catalog.revision,
         plans=available,
         orders=[exposed(o) for o in orders if (o["provider"] == "stars") == user.mini],
     )
@@ -272,6 +288,10 @@ async def plan_editor(user: User = Depends(owner)):
         **catalog.model_dump(),
         ready=ready,
         configured=billing.configured(),
+        channels={
+            p.id: dict(mini=bool(p.offers(True)), web=bool(p.offers(False)))
+            for p in catalog.plans
+        },
         history=[
             {"date": row["created_at"], "plans": plans.unpack(row).plans}
             for row in rows[1:]
@@ -304,8 +324,117 @@ async def payments(page: int = Query(0, ge=0, le=100000), user: User = Depends(o
         else []
     )
     for row in rows:
-        row["terms"] = plans.snapshot(row).model_dump()
+        row["terms"] = plans.order_label(row)
         row.pop("checkout", None)
         if row["state"] == "pending" and billing.stamp(row["expires_at"]) <= db.now():
             row["state"] = "expired"
     return dict(ready=ready, configured=billing.configured(), orders=rows)
+
+
+class FeaturePolicy(BaseModel):
+    revision: str
+    locked: list[str]
+
+
+@router.get("/owner/features")
+async def feature_editor(user: User = Depends(owner)):
+    (revision, locked), catalog, ready = await asyncio.gather(
+        premium.read(True), plans.current(), plans.orders_available()
+    )
+    return dict(
+        revision=revision,
+        locked=sorted(locked),
+        features=premium.FEATURES,
+        sellable=ready
+        and any(p.offers(True) or p.offers(False) for p in catalog.plans),
+    )
+
+
+@router.put("/owner/features")
+async def change_features(data: FeaturePolicy, user: User = Depends(owner)):
+    version = await premium.update(user, data.revision, data.locked)
+    if not version:
+        raise HTTPException(
+            409, "Access changed in another tab. Refresh before saving."
+        )
+    return {"revision": version}
+
+
+@router.get("/access")
+async def restrictions(user: User = Depends(session)):
+    locked = await premium.restricted(user.id)
+    return {
+        "locked": {k: premium.FEATURES[k]["label"] for k in locked},
+        "fields": premium.SETTINGS,
+    }
+
+
+class Donation(BaseModel):
+    amount: StrictInt
+
+
+@router.post("/donations")
+async def donate(data: Donation, user: User = Depends(session)):
+    if not user.mini:
+        raise HTTPException(403, "Open the Yuki Mini App in Telegram to donate.")
+    if not 1 <= data.amount <= 10000:
+        raise HTTPException(422, "Choose 1 to 10,000 Stars.")
+    if not await plans.orders_available():
+        raise HTTPException(
+            503, "Donations are waiting for the owner to set up billing."
+        )
+    try:
+        order = await billing.create(
+            user.id,
+            "stars",
+            (data.amount, "XTR"),
+            {"kind": "donation", "days": 0, "name": "Support Yuki"},
+        )
+    except billing.CheckoutError:
+        raise HTTPException(
+            502, "Telegram could not create an invoice. Try again later."
+        )
+    return exposed(order)
+
+
+async def donor_totals(days):
+    try:
+        return await db.rpc("yuki_donors", period_days=days)
+    except httpx.HTTPStatusError as exc:
+        if not plans.missing(exc):
+            raise
+    # Also work on the original billing schema, before the optional aggregate RPC.
+    filters = {"checkout->terms->>kind": "eq.donation"}
+    if days:
+        filters["paid_at"] = "gte." + (db.now().date() - timedelta(days=6)).isoformat()
+    rows = await db.all_rows(
+        "yuki_orders",
+        provider="eq.stars",
+        currency="eq.XTR",
+        state="eq.paid",
+        select="user_id,amount",
+        order="id",
+        **filters,
+    )
+    totals = defaultdict(lambda: [0, 0])
+    for r in rows:
+        item = totals[r["user_id"]]
+        item[0] += r["amount"]
+        item[1] += 1
+    return [
+        dict(user_id=uid, stars=value[0], donations=value[1])
+        for uid, value in sorted(totals.items(), key=lambda x: (-x[1][0], x[0]))[:50]
+    ]
+
+
+@router.get("/donations")
+async def donors(window: Literal["week", "all"] = "all"):
+    ready = await plans.orders_available()
+    rows = await donor_totals(7 if window == "week" else 0) if ready else []
+    return dict(
+        ready=ready,
+        leaders=[
+            dict(alias=alias(r["user_id"]), stars=r["stars"], donations=r["donations"])
+            for r in rows
+        ],
+    )

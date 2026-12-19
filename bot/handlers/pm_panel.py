@@ -120,6 +120,9 @@ async def panel(q, parts):
                 + " or /cancel. "
                 + ", ".join(schema.get("enum", []))
             )
+        from .. import premium
+
+        await premium.settings(u, [k])
         s = await db.settings(
             c, {k: not v if op == "toggle" else v + (1 if op == "up" else -1)}
         )
@@ -145,6 +148,7 @@ async def owner_panel():
             [("Open Super Admin Panel", url)],
             [("Groups", url + "#groups"), ("User Directory", url + "#users")],
             [("Audit Log", url + "#audit"), ("System Health", url + "#system")],
+            [("Plans", url + "#plans"), ("Feature locks", url + "#features")],
             [("Global Broadcast", url + "#broadcast")],
             [("Manage in Telegram", "guide:groups"), ("Main Menu", "guide:home")],
         ),

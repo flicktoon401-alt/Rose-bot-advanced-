@@ -2,7 +2,7 @@ import json
 
 from aiogram.types import BufferedInputFile
 
-from .. import config, db
+from .. import config, db, premium
 from .. import utils as t
 from ..keyboards import keys
 from ..locales import locale
@@ -69,6 +69,7 @@ async def command(m, g, cmd, arg, role):
     reply = m.reply_to_message if m.chat.id == c else None
     if cmd != raw and any(r["name"] == cmd for r in g["disabled_commands"]):
         return
+    await premium.require(u, premium.COMMANDS.get(cmd))
     if cmd in moderation.ACTIONS or cmd == "kickme":
         who, reason = (
             await target(m, c, arg) if cmd != "kickme" else (u, "Self removal")
@@ -227,6 +228,7 @@ async def command(m, g, cmd, arg, role):
                     cmd, cmd.removeprefix("set")
                 ): arg
             }
+        await premium.settings(u, changes)
         await t.check_channel(changes.get("log_channel"), u)
         await db.settings(c, changes)
     elif cmd == "faq":
@@ -283,5 +285,13 @@ async def restore(c, data, actor_id):
         k: [content.validate(k, content.Item(**r)) for r in data.get(k, [])]
         for k in config.TABLES[:6]
     }
+    # Imports must not be an alternate way to change restricted settings or content.
+    await premium.require(actor_id, "backup")
+    current = backup(await db.group(c))
+    await premium.settings(
+        actor_id,
+        [k for k, v in s.model_dump().items() if current["settings"].get(k) != v],
+    )
+    await premium.require(actor_id, *(k for k in rows if rows[k] != current.get(k)))
     await db.rpc("restore_group", c=c, cfg=s.model_dump(), items=rows)
     db.invalidate(c)

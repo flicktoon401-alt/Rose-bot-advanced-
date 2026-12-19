@@ -2,6 +2,8 @@ import React, { useEffect, useState, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import {
   UserRound,
+  Heart,
+  CircleAlert,
   LayoutGrid,
   Crown,
   LayoutDashboard,
@@ -24,7 +26,7 @@ import {
   Send,
   LockKeyhole,
 } from "lucide-react";
-import { api, Context } from "./api";
+import { api, Context, useData } from "./api";
 import Dashboard from "./pages/Dashboard";
 import { Members, Log } from "./pages/People";
 import Settings from "./pages/Settings";
@@ -37,6 +39,8 @@ import { Modal } from "./components/common";
 import Personal from "./pages/Personal";
 import { Board, Pro, PublicBoard } from "./pages/Pro";
 import "./pro.css";
+import "./finish.css";
+import { Paywall } from "./components/Paywall";
 const proRoute = location.pathname === "/pro",
   boardRoute = location.pathname === "/leaderboard";
 const nav = [
@@ -159,6 +163,10 @@ function App() {
           go(12);
           return;
         }
+        if (query.get("page") === "donate" || query.get("page") === "premium") {
+          go(query.get("page") === "donate" ? 13 : 12);
+          return;
+        }
         if (!m.groups.length) {
           go(10);
           return;
@@ -223,13 +231,15 @@ function App() {
   const group = me.groups.find((x) => String(x.chat_id) === id),
     base = ownerRoute ? "/owner" : "/groups/" + id;
   const [title, , View] =
-      page === 10
-        ? ["My activity", UserRound, Personal]
-        : page === 11
-          ? ["Leaderboard", Trophy, Board]
-          : page === 12
-            ? ["Yuki Pro", Crown, Pro]
-            : nav[page],
+      page === 13
+        ? ["Donate", Heart, Board]
+        : page === 10
+          ? ["My activity", UserRound, Personal]
+          : page === 11
+            ? ["Leaderboard", Trophy, Board]
+            : page === 12
+              ? ["Yuki Pro", Crown, Pro]
+              : nav[page],
     refresh = () => rev((x) => x + 1);
   function notify(message, error = false) {
     setToast({ message, error });
@@ -425,6 +435,13 @@ function App() {
                 <Crown />
                 Yuki Pro
               </button>
+              <button
+                className={page === 13 ? "selected" : ""}
+                onClick={() => navigate(13)}
+              >
+                <Heart />
+                Donate Stars
+              </button>
               <small>Account</small>
               <button
                 className={page === 10 ? "selected" : ""}
@@ -557,7 +574,11 @@ function App() {
                   </div>
                 </div>
               )}
-              <View />
+              <Access>
+                <Paywall feature={{ 0: "dashboard", 8: "broadcast" }[page]}>
+                  <View donations={page === 13} />
+                </Paywall>
+              </Access>
             </article>
           </main>
           {
@@ -573,6 +594,7 @@ function App() {
                 : [
                     [10, "My activity", UserRound],
                     [11, "Ranks", Trophy],
+                    [13, "Donate", Heart],
                     [12, "Pro", Crown],
                     [-1, "More", LayoutGrid],
                   ]
@@ -580,10 +602,11 @@ function App() {
                 <button
                   key={i}
                   className={
+                    (i === 11 && page === 13 && me.groups.length > 0) ||
                     i === page ||
                     (i < 0 &&
                       !(
-                        me.groups.length ? [0, 1, 3, 11] : [10, 11, 12]
+                        me.groups.length ? [0, 1, 3, 11, 13] : [10, 11, 12, 13]
                       ).includes(page))
                       ? "current"
                       : ""
@@ -602,10 +625,25 @@ function App() {
       )}
       {toast && (
         <div role="status" className={"toast " + (toast.error ? "error" : "")}>
-          <Check />
+          {toast.error ? <CircleAlert /> : <Check />}
           {toast.message}
         </div>
       )}
+    </Context.Provider>
+  );
+}
+function Access({ children }) {
+  const context = React.useContext(Context);
+  const access = useData("/access", 60000).data;
+  return (
+    <Context.Provider
+      value={{
+        ...context,
+        locked: access?.locked || {},
+        fields: access?.fields || {},
+      }}
+    >
+      {children}
     </Context.Provider>
   );
 }

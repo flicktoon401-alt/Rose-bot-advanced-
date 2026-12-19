@@ -1,3 +1,4 @@
+from bot import premium
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field, AwareDatetime
 from bot import db
@@ -17,18 +18,28 @@ class Post(BaseModel):
 
 @router.get("/engagement")
 async def data(c: int, user: User = Depends(member)):
+    denied = await premium.restricted(user.id, {"invite", "leaderboard"})
     return dict(
         giveaways=await db.get("giveaways", chat_id=f"eq.{c}", order="due.desc"),
         posts=await db.get(
             "scheduled_messages", chat_id=f"eq.{c}", kind="eq.post", order="due"
         ),
-        links=await db.rpc("campaigns", c=c),
-        leaders=await db.rpc("leaders", c=c, days=0),
+        links=[] if "invite" in denied else await db.rpc("campaigns", c=c),
+        leaders=[] if "leaderboard" in denied else await db.rpc("leaders", c=c, days=0),
     )
 
 
 @router.post("/engagement/{kind}")
 async def create(c: int, kind: str, data: Post, user: User = Depends(admin)):
+    await premium.require(
+        user.id,
+        {
+            "post": "schedule",
+            "reroll": "giveaway",
+            "giveaway": "giveaway",
+            "invite": "invite",
+        }.get(kind),
+    )
     if not data.body.strip() and not (kind == "post" and data.media):
         raise ValueError("Content is required.")
     if kind == "invite":
@@ -72,6 +83,7 @@ class Federation(BaseModel):
 
 @router.post("/federation")
 async def manage(c: int, data: Federation, user: User = Depends(admin)):
+    await premium.require(user.id, "federation")
     return await federations.manage(
         c, user.actor, data.action, data.arg, user.role, "web", data.items
     )

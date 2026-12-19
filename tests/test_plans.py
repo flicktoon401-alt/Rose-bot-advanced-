@@ -155,3 +155,21 @@ async def test_invoice_reuse_must_match_terms(monkeypatch):
     changed = product(days=15).terms()
     await billing.create(2, "stars", (35, "XTR"), changed)
     assert db.patch.await_args.args[1]["checkout"]["terms"]["days"] == 15
+
+
+@pytest.mark.asyncio
+async def test_active_catalog_visible_to_owners_and_unconfigured_channels(monkeypatch):
+    from bot import premium
+
+    catalog = plans.Catalog(revision="r", plans=[product(prices={"stars": 25})])
+    monkeypatch.setattr(plans, "current", AsyncMock(return_value=catalog))
+    monkeypatch.setattr(premium, "read", AsyncMock(return_value=("x", {"ai"})))
+    monkeypatch.setattr(
+        pro, "access", AsyncMock(return_value=(False, None, plans.LEGACY))
+    )
+    data = await pro.summary(User(1, "Ana", "x"))
+    assert data["active"] and data["plans"][0]["name"] == "Yuki Pro"
+    assert not data["ready"] and data["plans"][0]["offers"] == {}
+    data = await pro.summary(User(1, "Ana", "x", mini=True))
+    assert data["plans"][0]["listed"] == {"stars": (25, "XTR")}
+    assert data["premium_tools"] == ["AI moderation settings"]

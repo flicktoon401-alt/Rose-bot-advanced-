@@ -1,3 +1,4 @@
+import { Discover } from "../components/Paywall";
 import React, { useState } from "react";
 import {
   UsersRound,
@@ -88,6 +89,7 @@ export default function Dashboard() {
               </button>
             ))}
           </div>
+          <Discover />
           <div className="dayline">
             <h2>Today’s overview</h2>
             <small>vs. yesterday · UTC</small>

@@ -12,12 +12,16 @@ try {
     "create role anon;create role authenticated;create role service_role bypassrls",
   );
   for (let i = 0; i < 2; i++) await db.exec(sql);
+  await db.exec(
+    fs.readFileSync(new URL("../billing_upgrade.sql", import.meta.url), "utf8"),
+  );
   for (const role of ["anon", "authenticated"]) {
     await db.exec("set role " + role);
     await assert.rejects(
       query("select * from yuki_orders"),
       /permission denied/,
     );
+    await assert.rejects(query("select yuki_donors(7)"), /permission denied/);
     await assert.rejects(query("select yuki_ranks(7)"), /permission denied/);
     await assert.rejects(query("select * from groups"), /permission denied/);
     await assert.rejects(
@@ -140,6 +144,19 @@ try {
   assert.equal(await pay(special, "third"), true);
   assert.equal(await remaining(), 47);
   assert.equal(await pay(special, "third", true), true);
+  const gift = await order();
+  await query("update yuki_orders set checkout=$1 where id=$2", [
+    JSON.stringify({ terms: { kind: "donation", days: 0 } }),
+    gift,
+  ]);
+  assert.equal(await pay(gift, "gift"), true);
+  assert.equal(await pay(gift, "gift"), false);
+  assert.equal(await remaining(), 30);
+  assert.deepEqual((await query("select yuki_donors(7) r")).r, [
+    { user_id: 1, stars: 75, donations: 1 },
+  ]);
+  assert.equal(await pay(gift, "gift", true), true);
+  assert.deepEqual((await query("select yuki_donors(0) r")).r, []);
   const quote = async () => {
     const b = await order("binance", "USDT", 165);
     await query("update yuki_orders set state='creating' where id=$1", [b]);

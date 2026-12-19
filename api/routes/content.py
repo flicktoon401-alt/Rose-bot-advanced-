@@ -1,3 +1,4 @@
+from bot import premium
 from fastapi import APIRouter, Depends, Response
 from pydantic import BaseModel, Field
 from bot import db, utils as t
@@ -15,6 +16,7 @@ async def edit(
     delete: bool = False,
     user: User = Depends(admin),
 ):
+    await premium.require(user.id, table)
     await content.save(c, table, item, delete)
     await db.log(
         c,
@@ -31,6 +33,7 @@ class Knowledge(BaseModel):
 
 @router.post("/knowledge")
 async def knowledge(c: int, data: Knowledge, user: User = Depends(admin)):
+    await premium.require(user.id, "faq")
     await db.put("ai_knowledge", chat_id=c, body=data.body)
     await db.log(c, user.actor, "knowledge", source="web")
 
