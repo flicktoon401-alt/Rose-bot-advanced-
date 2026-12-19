@@ -40,6 +40,7 @@ create table if not exists stat_batches(id uuid primary key,created_at timestamp
 create table if not exists panel_sessions(id uuid primary key,user_id bigint,expires_at timestamptz);
 create table if not exists broadcasts(id uuid primary key default gen_random_uuid(),chat_id bigint references groups on delete cascade,admin_id bigint,target text,body text,media jsonb,due timestamptz,sent int default 0,failed int default 0,cursor_id bigint default 0,complete boolean default false);
 create table if not exists errors(id uuid primary key default gen_random_uuid(),detail text,created_at timestamptz default now());
+create index if not exists catalog_versions on mod_log(created_at desc) where chat_id is null and action='plan_catalog';
 create index if not exists log_time on mod_log(chat_id,created_at desc);
 create index if not exists log_user on mod_log(chat_id,user_id,created_at desc);
 create index if not exists log_created on mod_log(created_at);
@@ -233,10 +234,10 @@ begin
  return true;
 end $$;
 create or replace function yuki_until(buyer bigint) returns timestamptz language plpgsql stable as $$
-declare until_at timestamptz; payment timestamptz;
+declare until_at timestamptz; payment record;
 begin
- for payment in select paid_at from yuki_orders where user_id=buyer and state='paid' order by paid_at,id loop
-   until_at:=greatest(until_at,payment)+interval '30 days';
+ for payment in select paid_at, coalesce((checkout #>> '{terms,days}')::int,30) duration from yuki_orders where user_id=buyer and state='paid' order by paid_at,id loop
+   until_at:=greatest(until_at,payment.paid_at)+make_interval(days=>payment.duration);
  end loop;
  return until_at;
 end $$;
@@ -264,7 +265,7 @@ begin
  for i in 1..50 loop
    quote:=to_char(item.amount::numeric/100-(1+floor(random()*9999))::numeric/1000000,'FM999999990.000000');
    if not exists(select 1 from yuki_orders where provider='binance' and checkout->>'usdt'=quote and created_at>now()-interval '24 hours') then
-     update yuki_orders set checkout=jsonb_build_object('usdt',quote) where id=oid;
+     update yuki_orders set checkout=checkout || jsonb_build_object('usdt',quote) where id=oid;
      return quote;
    end if;
  end loop;

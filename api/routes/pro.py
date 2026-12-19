@@ -8,10 +8,11 @@ from uuid import UUID
 
 import httpx
 from fastapi import APIRouter, Depends, HTTPException, Query
-from pydantic import BaseModel
+from pydantic import BaseModel, StrictInt
+from fastapi.responses import Response
 
 from api.auth import session, member, User, owner
-from bot import db, config, billing
+from bot import db, config, billing, plans
 
 router = APIRouter()
 boards = {}
@@ -22,12 +23,6 @@ def alias(uid):
     return "Player " + key.hex()[:8].upper()
 
 
-def missing(exc):
-    return exc.response.status_code == 404 and any(
-        x in exc.response.text for x in ("PGRST202", "PGRST205", "42P01")
-    )
-
-
 async def ranks(period):
     async with db.locks["ranking", period]:
         cached = boards.get(period)
@@ -36,7 +31,7 @@ async def ranks(period):
         try:
             rows = await db.rpc("yuki_ranks", period_days=period)
         except httpx.HTTPStatusError as exc:
-            if not missing(exc):
+            if not plans.missing(exc):
                 raise
             # Existing deployments can publish anonymous rankings before upgrading.
             if period:
@@ -78,17 +73,18 @@ async def leaderboard(window: Literal["week", "all"] = "week"):
 
 
 async def access(user):
+    is_owner = user.id == config.OWNER
     try:
-        until = await db.rpc("yuki_until", buyer=user.id)
+        credit = await plans.entitlement_for(user.id)
     except httpx.HTTPStatusError as exc:
-        if not missing(exc):
+        if not plans.missing(exc):
             raise
-        return False, None, user.id == config.OWNER
-    return (
-        True,
-        until,
-        user.id == config.OWNER or bool(until and billing.stamp(until) > db.now()),
-    )
+        return False, None, plans.LEGACY if is_owner else None
+    if is_owner:
+        return True, None, plans.LEGACY
+    if credit:
+        return True, credit[1].isoformat(), credit[0]
+    return True, None, None
 
 
 def exposed(order):
@@ -107,7 +103,10 @@ def exposed(order):
     return {
         **{k: order[k] for k in fields},
         "state": state,
-        "checkout": order["checkout"] if state == "pending" else {},
+        "terms": plans.snapshot(order).model_dump(),
+        "checkout": {k: v for k, v in order["checkout"].items() if k != "terms"}
+        if state == "pending"
+        else {},
     }
 
 
@@ -125,32 +124,51 @@ async def summary(user: User = Depends(session)):
         if ready
         else []
     )
+    catalog = await plans.current() if ready and not active else None
+    available = []
+    if catalog:
+        for item in catalog.plans:
+            offers = item.offers(user.mini)
+            if offers:
+                available.append({**item.terms(), "offers": offers})
     return dict(
         alias=alias(user.id),
-        active=active,
+        active=bool(active),
+        terms=active,
         until=until,
-        offers=billing.prices(user.mini) if ready else {},
+        revision=catalog.revision if catalog else None,
+        plans=available,
         orders=[exposed(o) for o in orders if (o["provider"] == "stars") == user.mini],
     )
 
 
 class Purchase(BaseModel):
     provider: Literal["stars", "razorpay", "binance", "nowpayments"]
-    amount: int
+    amount: StrictInt
     currency: str
+    plan_id: str
+    revision: str
 
 
 @router.post("/pro/orders")
 async def purchase(data: Purchase, user: User = Depends(session)):
-    offer = billing.prices(user.mini).get(data.provider)
+    catalog = await plans.current()
+    item = next((p for p in catalog.plans if p.id == data.plan_id), None)
     if (
-        not offer
-        or offer != (data.amount, data.currency)
-        or not (await access(user))[0]
+        catalog.revision != data.revision
+        or not item
+        or item.offers(user.mini).get(data.provider) != (data.amount, data.currency)
     ):
-        raise HTTPException(409, "This offer is unavailable. Refresh the page.")
+        raise HTTPException(409, "This offer has changed. Review the updated plans.")
+    ready, _, active = await access(user)
+    if not ready or active:
+        raise HTTPException(409, "Checkout unavailable or an existing pass is active.")
     try:
-        return exposed(await billing.create(user.id, data.provider, offer))
+        return exposed(
+            await billing.create(
+                user.id, data.provider, (data.amount, data.currency), item.terms()
+            )
+        )
     except billing.CheckoutError:
         raise HTTPException(
             502,
@@ -171,9 +189,27 @@ async def status(oid: UUID, user: User = Depends(session)):
         )
 
 
-async def require_pro(user):
-    if not (await access(user))[2]:
-        raise HTTPException(403, "Yuki Pro required.")
+async def require_pro(user, group=False, export=False):
+    terms = (await access(user))[2]
+    if not terms or (group and not terms.groups) or (export and not terms.csv):
+        raise HTTPException(403, "Your current plan does not include this report.")
+    return terms
+
+
+def csv_report(records):
+    # All columns are server-controlled dates and numeric statistics.
+    import csv
+    import io
+
+    stream = io.StringIO()
+    writer = csv.DictWriter(stream, fieldnames=list(records[0]))
+    writer.writeheader()
+    writer.writerows(records)
+    return Response(
+        stream.getvalue(),
+        media_type="text/csv",
+        headers={"Content-Disposition": 'attachment; filename="yuki-report.csv"'},
+    )
 
 
 def report(days):
@@ -182,11 +218,13 @@ def report(days):
 
 
 @router.get("/pro/activity")
-async def activity(days: int = 7, user: User = Depends(session)):
-    if days not in (7, 90):
-        raise ValueError("Choose 7 or 90 days.")
-    if days == 90:
-        await require_pro(user)
+async def activity(days: int = 7, user: User = Depends(session), export: bool = False):
+    if not 1 <= days <= 365:
+        raise ValueError("Choose 1 to 365 days.")
+    if days > 7 or export:
+        terms = await require_pro(user, export=export)
+        if days > terms.history_days:
+            raise HTTPException(403, "Report period exceeds your plan.")
     dates = report(days)
     result = {d: dict(day=d, messages=0, xp=0) for d in dates}
     for r in await db.all_rows(
@@ -199,13 +237,14 @@ async def activity(days: int = 7, user: User = Depends(session)):
         if r["day"] in result:
             for k in ("messages", "xp"):
                 result[r["day"]][k] += r[k]
-    return list(result.values())
+    records = list(result.values())
+    return csv_report(records) if export else records
 
 
 @router.get("/groups/{c}/pro")
-async def insights(c: int, user: User = Depends(member)):
-    await require_pro(user)
-    dates = report(90)
+async def insights(c: int, user: User = Depends(member), export: bool = False):
+    terms = await require_pro(user, group=True, export=export)
+    dates = report(terms.history_days)
     daily, hours = await asyncio.gather(
         db.get("daily_stats", chat_id=f"eq.{c}", day="gte." + dates[0], order="day"),
         db.all_rows(
@@ -221,22 +260,42 @@ async def insights(c: int, user: User = Depends(member)):
         buckets[h["hour"]] += h["messages"]
     data = {r["day"]: r for r in daily}
     keys = ["messages", "active_users", "joins", "leaves", "spam_blocked", "actions"]
+    series = [{"day": d, **{k: data.get(d, {}).get(k, 0) for k in keys}} for d in dates]
+    return csv_report(series) if export else dict(hours=buckets, series=series)
+
+
+@router.get("/owner/plans")
+async def plan_editor(user: User = Depends(owner)):
+    rows, ready = await asyncio.gather(plans.versions(10), plans.orders_available())
+    catalog = plans.unpack(rows[0]) if rows else plans.initial()
     return dict(
-        hours=buckets,
-        series=[
-            {"day": d, **{k: data.get(d, {}).get(k, 0) for k in keys}} for d in dates
+        **catalog.model_dump(),
+        ready=ready,
+        configured=billing.configured(),
+        history=[
+            {"date": row["created_at"], "plans": plans.unpack(row).plans}
+            for row in rows[1:]
         ],
     )
 
 
+@router.put("/owner/plans")
+async def save_plans(data: plans.Catalog, user: User = Depends(owner)):
+    saved = await plans.publish(data, user)
+    if not saved:
+        raise HTTPException(
+            409, "Another session changed the plans. Reload before saving."
+        )
+    return saved
+
+
 @router.get("/owner/payments")
 async def payments(page: int = Query(0, ge=0, le=100000), user: User = Depends(owner)):
-    ready, _, _ = await access(user)
-    offers = {**billing.prices(True), **billing.prices(False)}
+    ready = await plans.orders_available()
     rows = (
         await db.get(
             "yuki_orders",
-            select="id,user_id,provider,currency,amount,state,created_at,paid_at,expires_at",
+            select="id,user_id,provider,currency,amount,state,created_at,paid_at,expires_at,checkout",
             order="created_at.desc,id",
             offset=page * 25,
             limit=26,
@@ -245,6 +304,8 @@ async def payments(page: int = Query(0, ge=0, le=100000), user: User = Depends(o
         else []
     )
     for row in rows:
+        row["terms"] = plans.snapshot(row).model_dump()
+        row.pop("checkout", None)
         if row["state"] == "pending" and billing.stamp(row["expires_at"]) <= db.now():
             row["state"] = "expired"
-    return dict(ready=ready, offers=offers, orders=rows)
+    return dict(ready=ready, configured=billing.configured(), orders=rows)

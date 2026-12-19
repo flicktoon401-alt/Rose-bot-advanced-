@@ -25,7 +25,7 @@ The free service can sleep after about 15 minutes without incoming HTTP traffic.
 
 ## Yuki Pro and leaderboard
 
-See [payment setup](PAYMENTS.md) for the required SQL upgrade, configurable 30-day pass, Telegram Stars and separate browser checkout. Billing starts disabled. Public rankings are available at `/leaderboard`. Users can find their alias on the Ranks page. The owner can monitor orders at `/owner#payments` in a web browser.
+Open **Super Admin → Plans** at `/owner#plans` in a browser to create, price, reorder or archive passes. Set a duration, reporting features and independent prices for each payment method. Changes take effect on save without a redeploy. See [payment setup](PAYMENTS.md) for the billing SQL, Telegram Stars and separate browser checkout. New installations start with a draft plan. Public rankings are available at `/leaderboard`. Users can find their alias on the Ranks page. The owner can monitor orders at `/owner#payments` in a web browser.
 
 ## Telegram Mini App
 

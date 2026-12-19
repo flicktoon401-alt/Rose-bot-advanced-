@@ -24,6 +24,20 @@ class CheckoutError(Exception):
     pass
 
 
+def configured():
+    return dict(
+        stars=True,
+        razorpay=bool(ENV("RAZORPAY_KEY_ID") and ENV("RAZORPAY_KEY_SECRET")),
+        binance=bool(
+            ENV("BINANCE_API_BASE", "").startswith("https://")
+            and ENV("BINANCE_API_KEY")
+            and ENV("BINANCE_API_SECRET")
+            and ENV("BINANCE_PAY_ID", "").isdecimal()
+        ),
+        nowpayments=bool(ENV("NOWPAYMENTS_API_KEY")),
+    )
+
+
 def prices(mini):
     def amount(key):
         raw = ENV(key, "")
@@ -34,22 +48,13 @@ def prices(mini):
         if 0 < (n := amount("PRO_STARS")) <= 10000:
             offers["stars"] = (n, "XTR")
         return offers
-    if (
-        ENV("RAZORPAY_KEY_ID")
-        and ENV("RAZORPAY_KEY_SECRET")
-        and (n := amount("PRO_INR_PAISE"))
-    ):
+    available = configured()
+    if available["razorpay"] and (n := amount("PRO_INR_PAISE")) and n >= 100:
         offers["razorpay"] = (n, "INR")
     if n := amount("PRO_USD_CENTS"):
-        if (
-            ENV("BINANCE_API_BASE", "").startswith("https://")
-            and ENV("BINANCE_API_KEY")
-            and ENV("BINANCE_API_SECRET")
-            and ENV("BINANCE_PAY_ID", "").isdecimal()
-            and n >= 100
-        ):
+        if available["binance"] and n >= 100:
             offers["binance"] = (n, "USDT")
-        if ENV("NOWPAYMENTS_API_KEY"):
+        if available["nowpayments"]:
             offers["nowpayments"] = (n, "USD")
     return offers
 
@@ -123,16 +128,20 @@ async def binance_history(row):
 
 
 async def initiate(row):
+    terms = row.get("checkout", {}).get("terms", {})
+    days = terms.get("days", 30)
+    name = terms.get("name", "Yuki Pro")
+    label = f"{days} day" + ("s" if days != 1 else "")
     oid, p = row["id"], row["provider"]
     expiry = int(stamp(row["expires_at"]).timestamp())
     if p == "stars":
         url = await t.bot.create_invoice_link(
-            title="Yuki Pro · 30 days",
-            description="Personal insights, posting trends and downloadable reports. One-time purchase.",
+            title=name,
+            description=f"{label} of access with {terms.get('history_days', 90)} days of activity history. One-time purchase.",
             payload=oid,
             currency="XTR",
             provider_token="",
-            prices=[LabeledPrice(label="30 days", amount=row["amount"])],
+            prices=[LabeledPrice(label=label, amount=row["amount"])],
         )
         return oid, {"invoice": url}
     if p == "razorpay":
@@ -166,7 +175,7 @@ async def initiate(row):
             "price_currency": "usd",
             "pay_currency": coin,
             "order_id": oid,
-            "order_description": "Yuki Pro 30 days",
+            "order_description": f"{name} · {label}",
         },
     )
     if result["pay_currency"] != coin or Decimal(str(result["pay_amount"])) <= 0:
@@ -179,7 +188,7 @@ async def initiate(row):
     }
 
 
-async def create(user, provider, price):
+async def create(user, provider, price, terms):
     async with db.locks["bill", user, provider]:
         amount, currency = price
         now = db.now()
@@ -196,6 +205,8 @@ async def create(user, provider, price):
                 row["state"] == "pending"
                 and stamp(row["expires_at"]) > now + timedelta(seconds=45)
                 and row["amount"] == amount
+                and row["currency"] == currency
+                and row["checkout"].get("terms") == terms
                 and not row.get("precheckout")
             ):
                 return row
@@ -208,6 +219,7 @@ async def create(user, provider, price):
             provider=provider,
             amount=amount,
             currency=currency,
+            checkout={"terms": terms},
             expires_at=(now + timedelta(minutes=15)).isoformat(),
         )
         try:
@@ -219,7 +231,7 @@ async def create(user, provider, price):
             raise CheckoutError() from exc
         updated = await db.patch(
             "yuki_orders",
-            {"state": "pending", "ref": ref, "checkout": checkout},
+            {"state": "pending", "ref": ref, "checkout": {**checkout, "terms": terms}},
             id=row["id"],
         )
         return updated[0]
@@ -315,7 +327,9 @@ star_offset = 0
 async def recover_stars():
     # Catch receipts missed during restarts. Regular successful_payment updates still settle immediately.
     global star_offset
-    if not prices(True):
+    from . import plans
+
+    if not await plans.orders_available():
         return
     pending = await db.get(
         "yuki_orders",
@@ -349,7 +363,12 @@ async def recover_stars():
 
 
 async def reconcile():
-    if not prices(False):
+    from . import plans
+
+    if (
+        not any(v for k, v in configured().items() if k != "stars")
+        or not await plans.orders_available()
+    ):
         return
     now = db.now()
     rows = await db.get(
@@ -413,9 +432,12 @@ async def receipt(message):
     if not row:
         raise ValueError("Unmatched Stars receipt")
     refund = bool(message.refunded_payment)
+    from .plans import snapshot
+
+    terms = snapshot(row)
     if await settle(row, payment.telegram_payment_charge_id, refund):
         await message.answer(
-            "Your Yuki Pro purchase was refunded."
+            f"Your {terms.name} purchase was refunded."
             if refund
-            else "❄️ Your 30 days of Yuki Pro are active. Open /dashboard to view your reports."
+            else f"❄️ {terms.name} payment verified · {terms.days} days of access added. Open /dashboard to view your reports."
         )

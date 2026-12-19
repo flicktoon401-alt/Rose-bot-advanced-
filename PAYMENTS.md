@@ -3,20 +3,28 @@
 ## Enable purchases
 
 1. Run `supabase_setup.sql` in the SQL Editor of the existing Yuki Supabase project. The script is repeatable. Existing installations can also run just the block from `-- Yuki Pro.` through `notify pgrst` in a transaction. This adds an order ledger with RLS and service-only functions. No consumer access to Supabase is needed.
-2. Open `/owner#payments` in the browser using the configured owner's Telegram account. Check the database status. Price settings are optional. Leaving them blank disables new purchases. Owners can preview Pro reports without paying.
-3. Configure only the desired methods under Render → Environment. Set secrets on the server and keep them out of Git. Save and redeploy. Use test accounts first where the provider supports them. Confirm merchant eligibility, currency support, minimum amounts and fees. The configuration view checks for settings, not an approved merchant account.
-4. Use a second, non-owner Telegram account to test the chosen gateway. Check the order in the provider dashboard and in `/owner#payments`. Verify that access starts only after confirmation. Retain enough balance to handle refunds. Do not grant access from a screenshot, redirect or client callback.
+2. Open `/owner#plans` in a web browser. Sign in with the Telegram account matching `OWNER_ID`. You can save drafts before applying the billing SQL. The owner can preview Pro reports without paying.
+3. Add the desired merchant credentials under Render → Environment and redeploy once. Keep secrets out of Git. Check the setup indicators at `/owner#payments`. They check for settings only. Confirm merchant eligibility, currency support, fees and minimum amounts directly with the provider.
+4. Edit the draft or choose **New plan**. Enter a unique name, description, duration (1–3,650 days) and report history (8–365 days). Choose whether to include CSV exports and group reports. Only admins of a group can view its reports.
+5. Enter a price for each method you want to offer. Enter INR in rupees, such as `99.50` for ₹99.50. Enter USDT and USD separately with up to two decimal places. Stars must be whole numbers. Leave a method blank to disable it. Choose **Active → Save and activate** to publish. Only configured methods appear at checkout.
+6. Test with a separate Telegram account and provider test mode where available. Check both the provider dashboard and `/owner#payments`. Access should start only after confirmation. Never grant access from screenshots, redirects or client callbacks.
+
+## Managing plans
+
+Changes apply to new orders immediately without a redeploy. An outdated checkout selection requires a fresh review. Existing invoices retain their quoted terms for the checkout window. Each paid order keeps its original benefits and duration, even if the plan is later edited or removed. Passes do not renew automatically. Older purchases without saved terms receive 30 days of access with 90-day reports, CSV exports and group insights.
+
+- Use **Duplicate** for a new draft. The arrows change display order. **Archive** stops new sales. From **Archived**, restore a draft or remove it to free a catalog slot. The limit is 40 plans including drafts and archives.
+- **History** can restore up to nine preceding saved versions of the full catalog. The server rejects stale edits from another tab. Reload and review the latest version before retrying.
+- Supabase stores each saved catalog as a private `plan_catalog` entry in `mod_log` with a null chat ID. Preserve these entries when pruning logs. Until the first save, legacy `PRO_STARS`, `PRO_INR_PAISE` and `PRO_USD_CENTS` can supply initial prices for configured methods. Leave them blank on new deployments.
 
 ## Prices and gateways
 
-Each pass adds 30 days to the purchasing Telegram account. No automatic renewal. The customer receives a 90-day personal report, CSV exports, and group growth, spam and busiest-hour analytics for groups they administer. Group access is checked separately on the server.
-
-| Channel | Variables | Verification |
+| Channel | Price and server settings | Verification |
 | --- | --- | --- |
-| Telegram Mini App | `PRO_STARS` in whole Stars, 1–10000 | Signed Mini App session, Telegram invoice in XTR, pre-checkout and a matching Telegram payment receipt |
-| Web · Razorpay | `PRO_INR_PAISE` in paise, `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` | Single-use fixed-amount UPI QR from Razorpay. Enable QR Codes in the merchant account. Only a captured, unrefunded UPI payment for that QR and exact INR amount qualifies. |
-| Web · Binance Pay | `PRO_USD_CENTS` in US cents, at least 100, `BINANCE_API_BASE`, `BINANCE_API_KEY`, `BINANCE_API_SECRET`, `BINANCE_PAY_ID` | The same numerical price in USDT, with a unique discount under one cent to match an incoming transfer. |
-| Web · NOWPayments | `PRO_USD_CENTS`, `NOWPAYMENTS_API_KEY`, `NOWPAYMENTS_COIN` | USD-quoted crypto payment. The default is usdttrc20. Select a currency and network supported by the merchant. A finished payment must match its order, payment ID, quoted currency and amount, and cover the requested crypto amount. |
+| Telegram Mini App | 1–10,000 Stars | Signed Mini App session, Telegram invoice in XTR, pre-checkout and a matching Telegram payment receipt |
+| Web · Razorpay | INR from ₹1, `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` | Single-use fixed-amount UPI QR from Razorpay. Enable QR Codes in the merchant account. Only a captured, unrefunded UPI payment for that QR and exact INR amount qualifies. |
+| Web · Binance Pay | USDT from 1, `BINANCE_API_BASE`, `BINANCE_API_KEY`, `BINANCE_API_SECRET`, `BINANCE_PAY_ID` | A unique discount under one cent matches the incoming transfer. |
+| Web · NOWPayments | USD from $0.01, `NOWPAYMENTS_API_KEY`, `NOWPAYMENTS_COIN` | USD-quoted crypto payment. The default is usdttrc20. A finished payment must match its order, payment ID, quoted currency and amount, and cover the requested crypto amount. |
 
 Use the independent browser page `/pro` for web purchases with the same Telegram identity. The Mini App only offers [Telegram Stars](https://core.telegram.org/bots/payments-stars). Do not promote external payment methods inside the bot or Mini App.
 

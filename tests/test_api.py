@@ -304,3 +304,64 @@ async def test_mini_framing(web, tmp_path, monkeypatch):
     assert "https://web.telegram.org" in mini.headers["content-security-policy"]
     assert (await web.get("/owner")).headers["x-frame-options"] == "DENY"
     assert (await web.get("/")).headers["x-frame-options"] == "DENY"
+
+
+@pytest.mark.asyncio
+async def test_plan_catalog_access_and_versions(web, monkeypatch):
+    from bot.plans import LEGACY
+
+    path = "/api/owner/plans"
+    saved = []
+
+    async def read(table, **kwargs):
+        if table == "yuki_orders":
+            return []
+        assert table == "mod_log" and kwargs["action"] == "eq.plan_catalog"
+        return saved[: kwargs["limit"]]
+
+    async def put(table, **kwargs):
+        assert (
+            table == "mod_log"
+            and kwargs["source"] == "web"
+            and kwargs["admin_id"] == 123
+        )
+        row = dict(id=db.uid(), created_at=db.now().isoformat(), **kwargs)
+        saved.insert(0, row)
+        return row
+
+    monkeypatch.setattr(db, "get", read)
+    assert (await web.get(path)).status_code == 401
+    await login(web)
+    t.role.return_value = "owner"
+    assert (await web.get(path)).status_code == 403
+    assert (
+        await web.put(path, json={"revision": "initial", "plans": []})
+    ).status_code == 403
+    monkeypatch.setattr(config, "OWNER", 123)
+    monkeypatch.setattr(db, "put", put)
+    result = (await web.get(path)).json()
+    assert result["revision"] == "initial"
+    plan = {
+        **LEGACY.model_dump(),
+        "name": "Quarter",
+        "days": 90,
+        "state": "active",
+        "prices": {"stars": 150, "razorpay": 19900},
+    }
+    payload = dict(plans=[plan], revision="initial")
+    r = await web.put(path, json=payload)
+    assert r.status_code == 200 and r.json()["plans"][0]["prices"]["stars"] == 150
+    assert (await web.put(path, json=payload)).status_code == 409
+    payload["revision"] = r.json()["revision"]
+    plan.update(days=365, name="Annual")
+    assert (await web.put(path, json=payload)).status_code == 200
+    result = (await web.get(path)).json()
+    assert result["plans"][0]["days"] == 365
+    assert result["history"][0]["plans"][0]["days"] == 90
+    web.headers["Authorization"] = "Bearer " + jwt.encode(
+        dict(exp=int(time.time()) + 60, name="Ana", sub="123", jti=db.uid(), mini=True),
+        config.SECRET,
+        algorithm="HS256",
+    )
+    assert (await web.get(path)).status_code == 403
+    assert (await web.put(path, json=payload)).status_code == 403

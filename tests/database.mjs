@@ -132,6 +132,14 @@ try {
   assert.equal(await pay(id, "first", true), true);
   assert.equal(await pay(id, "first"), false);
   assert.equal(await remaining(), 30);
+  const special = await order();
+  await query("update yuki_orders set checkout=$1 where id=$2", [
+    JSON.stringify({ terms: { days: 17 } }),
+    special,
+  ]);
+  assert.equal(await pay(special, "third"), true);
+  assert.equal(await remaining(), 47);
+  assert.equal(await pay(special, "third", true), true);
   const quote = async () => {
     const b = await order("binance", "USDT", 165);
     await query("update yuki_orders set state='creating' where id=$1", [b]);

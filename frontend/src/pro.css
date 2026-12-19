@@ -190,3 +190,20 @@
     font-size: 12px;
   }
 }
+.pro-card .pro-title h2 {
+  font-size: 20px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.pro-card .pro-title h2 svg.lucide {
+  width: 25px;
+  height: 25px;
+  color: #7750cf;
+}
+.pro-card p {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}

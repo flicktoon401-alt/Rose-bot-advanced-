@@ -15,7 +15,16 @@ import {
   Flame,
   ChevronRight,
 } from "lucide-react";
-import { api, useApp, useData, date, number, download, pretty } from "../api";
+import {
+  api,
+  request,
+  useApp,
+  useData,
+  date,
+  number,
+  download,
+  pretty,
+} from "../api";
 import { Box, Data, Empty, Modal } from "../components/common";
 import { Trend } from "../charts/Trends";
 import { mini, webApp } from "../telegram";
@@ -172,7 +181,7 @@ function Checkout({ order, close }) {
     <Modal title={names[provider]} close={close}>
       <div className="stack checkout">
         <b>
-          Yuki Pro · 30 days ·{" "}
+          {order.terms.name} · {duration(order.terms.days)} ·{" "}
           {c.usdt ? c.usdt + " USDT" : price(order.amount, order.currency)}
         </b>
         {state === "pending" ? (
@@ -284,21 +293,25 @@ function Checkout({ order, close }) {
     </Modal>
   );
 }
-function Reports({ active }) {
-  const { me } = useApp();
+function duration(n) {
+  return n + " day" + (n === 1 ? "" : "s");
+}
+function Reports({ terms }) {
+  const active = !!terms;
+  const days = terms?.history_days || 7;
+  const { me, notify } = useApp();
   const [scope, select] = useState("");
-  const report = useData(
-    scope
-      ? "/groups/" + scope + "/pro"
-      : "/pro/activity?days=" + (active ? 90 : 7),
-  );
+  const path = scope
+    ? "/groups/" + scope + "/pro"
+    : "/pro/activity?days=" + days;
+  const report = useData(path);
   const [metric, choose] = useState("messages");
   return (
     <Box
       title={active ? "Pro reports" : "Weekly activity"}
-      aside={<small>{active ? "90 days" : "7 days"} · UTC</small>}
+      aside={<small>{duration(days)} · UTC</small>}
     >
-      {active && me.groups.length > 0 && (
+      {terms?.groups && me.groups.length > 0 && (
         <select
           className="mb-4"
           value={scope}
@@ -380,25 +393,25 @@ function Reports({ active }) {
                   </select>
                 }
               />
-              {active && (
+              {terms?.csv && (
                 <button
-                  onClick={() => {
-                    const csv = [
-                      Object.keys(rows[0]).join(","),
-                      ...rows.map((r) =>
-                        Object.keys(rows[0])
-                          .map((k) => r[k])
-                          .join(","),
-                      ),
-                    ].join("\n");
-                    download(
-                      "yuki-report.csv",
-                      new Blob([csv], { type: "text/csv" }),
-                    );
+                  onClick={async () => {
+                    try {
+                      download(
+                        "yuki-report.csv",
+                        await (
+                          await request(
+                            path + (scope ? "?" : "&") + "export=true",
+                          )
+                        ).blob(),
+                      );
+                    } catch (e) {
+                      notify(e.message, true);
+                    }
                   }}
                 >
                   <Download />
-                  Export 90-day CSV
+                  Export {days}-day CSV
                 </button>
               )}
             </div>
@@ -416,74 +429,101 @@ function Plan({ data }) {
   async function buy() {
     set(true);
     try {
-      const [provider, [amount, currency]] = offer;
-      const pending = await api("/pro/orders", { provider, amount, currency });
+      const { provider, plan, revision } = offer;
+      const [amount, currency] = plan.offers[provider];
+      const pending = await api("/pro/orders", {
+        provider,
+        amount,
+        currency,
+        plan_id: plan.id,
+        revision,
+      });
       review(null);
       view(pending);
       refresh();
     } catch (e) {
+      review(null);
+      refresh();
       notify(e.message, true);
     } finally {
       set(false);
     }
   }
-  const offers = Object.entries(data.offers);
+  const available = data.active ? [data.terms] : data.plans;
   return (
     <div className="stack">
-      <Box className="pro-card">
-        <div className="pro-title">
-          <h1>
-            <Crown /> Yuki Pro
-          </h1>
-          <span className="pill">{data.active ? "Active" : "30-day pass"}</span>
+      {!data.active && (
+        <div>
+          <h1>Choose your plan</h1>
+          <p>One-time payment · No automatic renewal</p>
         </div>
-        <p>
-          {data.active
-            ? data.until
-              ? "Access until " + date(data.until)
-              : "Included with your owner account."
-            : "One purchase for your account. No automatic renewal."}
-        </p>
-        <div className="perks">
-          <span>
-            <CalendarRange />
-            90-day activity history
-          </span>
-          <span>
-            <ChartNoAxesCombined />
-            Group growth and peak hours for admins
-          </span>
-          <span>
-            <Download />
-            Downloadable CSV reports
-          </span>
-        </div>
-        {!data.active &&
-          (offers.length ? (
-            offers.map(([key, priceInfo]) => (
+      )}
+      {available.map((plan) => (
+        <Box key={plan.id} className="pro-card">
+          <div className="pro-title">
+            <h2>
+              <Crown /> {plan.name}
+            </h2>
+            <span className="pill">
+              {data.active ? "Active" : duration(plan.days)}
+            </span>
+          </div>
+          {plan.description && <p>{plan.description}</p>}
+          {data.active && (
+            <p>
+              {data.until
+                ? "Access until " + date(data.until)
+                : "Included with your owner account."}
+            </p>
+          )}
+          <div className="perks">
+            <span>
+              <CalendarRange />
+              {plan.history_days}-day activity history
+            </span>
+            {plan.groups && (
+              <span>
+                <ChartNoAxesCombined />
+                Group growth and peak hours for admins
+              </span>
+            )}
+            {plan.csv && (
+              <span>
+                <Download />
+                Downloadable CSV reports
+              </span>
+            )}
+          </div>
+          {!data.active &&
+            Object.entries(plan.offers).map(([key, priceInfo]) => (
               <button
                 className="offer"
                 key={key}
-                onClick={() => review([key, priceInfo])}
+                onClick={() =>
+                  review({ provider: key, plan, revision: data.revision })
+                }
               >
                 <span>{names[key]}</span>
                 <b>{price(...priceInfo)}</b>
                 <ChevronRight />
               </button>
-            ))
-          ) : (
-            <small>
-              Purchases are not available yet. Your weekly report is free.
-            </small>
-          ))}
-      </Box>
-      <Reports active={data.active} />
+            ))}
+        </Box>
+      ))}
+      {!available.length && (
+        <Box title="Yuki Pro">
+          Purchases are not available yet. Your weekly report is free.
+        </Box>
+      )}
+      <Reports key={data.terms?.id || "free"} terms={data.terms} />
       {data.orders.length > 0 && (
         <Box title="Purchase history">
           {data.orders.map((r) => (
             <div className="order-row" key={r.id}>
               <div>
                 <b>
+                  {r.terms.name} · {duration(r.terms.days)}
+                  <br />
                   {price(r.amount, r.currency)} · {names[r.provider]}
                 </b>
                 <small>{date(r.created_at)}</small>
@@ -508,11 +548,13 @@ function Plan({ data }) {
         <Modal title="Confirm purchase" close={() => review(null)}>
           <div className="stack">
             <b>
-              {names[offer[0]]} · {price(...offer[1])}
+              {names[offer.provider]} ·{" "}
+              {price(...offer.plan.offers[offer.provider])}
             </b>
             <p>
-              30 days of Yuki Pro for your Telegram account. Access starts after
-              verified payment. Admin tools still require group permissions.
+              {duration(offer.plan.days)} of {offer.plan.name} for your Telegram
+              account. Access starts after verified payment. Admin tools still
+              require group permissions.
             </p>
             <button className="primary" disabled={busy} onClick={buy}>
               <ShieldCheck />
@@ -534,5 +576,7 @@ function Plan({ data }) {
   );
 }
 export function Pro() {
-  return <Data resource={useData("/pro")}>{(d) => <Plan data={d} />}</Data>;
+  return (
+    <Data resource={useData("/pro", 30000)}>{(d) => <Plan data={d} />}</Data>
+  );
 }

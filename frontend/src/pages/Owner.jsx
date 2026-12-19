@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import {
   Wallet,
+  Tags,
   Crown,
   LayoutGrid,
   Users,
@@ -49,6 +50,7 @@ import { Composer, Preview } from "../components/Composer";
 import { Trend } from "../charts/Trends";
 import { Profile } from "./People";
 import "./owner.css";
+import Plans from "./Plans";
 
 const pages = {
   overview: [
@@ -80,6 +82,12 @@ const pages = {
     Radio,
     Broadcast,
     "Send a message now or schedule it in your local time zone.",
+  ],
+  plans: [
+    "Plans",
+    Tags,
+    Plans,
+    "Manage pricing, access and features for new purchases.",
   ],
   payments: [
     "Payments",
@@ -577,7 +585,9 @@ function LogTable({ rows, groups }) {
         groups.get(r.chat_id)?.title || r.chat_id || "Bot-wide",
         r.admin_name || "Yuki",
         r.user_id,
-        r.reason || "—",
+        r.action === "plan_catalog"
+          ? "Updated plans and prices"
+          : r.reason || "—",
         r.source,
         date(r.created_at),
       ])}
@@ -799,19 +809,22 @@ function Payments() {
     <Data resource={resource}>
       {(d) => (
         <div className="stack">
-          <Box title="Checkout configuration">
+          <Box
+            title="Checkout configuration"
+            aside={<a href="#plans">Manage plans →</a>}
+          >
             <p>
               {d.ready
-                ? "Prices are set in the service environment. Provider credentials are checked at checkout."
-                : "Run the Yuki Pro migration in Supabase before enabling purchases."}
+                ? "Credentials are verified at checkout. Set prices and availability in Plans."
+                : "Apply the billing SQL in Supabase to enable checkout. Plans can be edited now."}
             </p>
             {Object.entries(labels).map(([k, name]) => (
               <div className="line" key={k}>
                 {name}
                 <Status
-                  ok={!!(d.ready && d.offers[k])}
-                  yes={d.offers[k] ? amount(...d.offers[k]) : ""}
-                  no="Disabled"
+                  ok={!!d.configured[k]}
+                  yes={k === "stars" ? "Mini App" : "Configured"}
+                  no="Setup needed"
                 />
               </div>
             ))}
@@ -820,6 +833,7 @@ function Payments() {
             <Table
               cols={[
                 "Created",
+                "Plan",
                 "Provider",
                 "Amount",
                 "State",
@@ -830,6 +844,7 @@ function Payments() {
                 .slice(0, 25)
                 .map((o) => [
                   date(o.created_at),
+                  o.terms.name + " · " + o.terms.days + "d",
                   labels[o.provider],
                   amount(o.amount, o.currency),
                   pretty(o.state),

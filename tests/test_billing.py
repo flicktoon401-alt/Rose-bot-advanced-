@@ -214,6 +214,7 @@ async def test_boundaries(monkeypatch):
     with pytest.raises(HTTPException):
         await owner(user)
     monkeypatch.setattr(config, "OWNER", 456)
+    monkeypatch.setattr(db, "get", AsyncMock(return_value=[]))
     monkeypatch.setattr(db, "rpc", AsyncMock(return_value=None))
     with pytest.raises(HTTPException):
         await pro.activity(90, user)
@@ -221,7 +222,14 @@ async def test_boundaries(monkeypatch):
     for provider in ("razorpay", "stars"):
         with pytest.raises(HTTPException):
             await pro.purchase(
-                pro.Purchase(provider=provider, amount=1, currency="XTR"), user
+                pro.Purchase(
+                    provider=provider,
+                    amount=1,
+                    currency="XTR",
+                    revision="initial",
+                    plan_id=pro.plans.BASE,
+                ),
+                user,
             )
     monkeypatch.setattr(pro, "boards", {})
     db.rpc.return_value = [dict(user_id=123, xp=50, messages=12, name="Private")]
@@ -276,4 +284,5 @@ async def test_leaderboard_without_upgrade(monkeypatch):
         ),
     )
     assert await pro.ranks(0) == [dict(alias=pro.alias(1), xp=62, messages=23)]
-    assert await pro.access(User(5, "Alex", "sid")) == (False, None, False)
+    monkeypatch.setattr(db, "all_rows", db.rpc)
+    assert await pro.access(User(5, "Alex", "sid")) == (False, None, None)
