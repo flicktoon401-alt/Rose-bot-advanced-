@@ -45,7 +45,14 @@ async def protect(request: Request, call_next):
         if int(request.headers.get("content-length", 0)) > 2000000:
             return JSONResponse({"detail": "Payload too large."}, 413)
     response = await call_next(request)
-    response.headers["X-Frame-Options"] = "DENY"
+    if request.url.path == "/app":
+        # Telegram Web embeds the Mini App in an iframe.
+        response.headers["Content-Security-Policy"] = (
+            "frame-ancestors https://web.telegram.org https://webk.telegram.org https://webz.telegram.org"
+        )
+        response.headers["Cache-Control"] = "no-store"
+    else:
+        response.headers["X-Frame-Options"] = "DENY"
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["Referrer-Policy"] = "strict-origin"
     if request.url.path.startswith("/api/"):
@@ -108,6 +115,7 @@ dist = Path(__file__).resolve().parents[1] / "frontend" / "dist"
 app.mount("/assets", StaticFiles(directory=dist / "assets", check_dir=False))
 
 
+@app.get("/app", include_in_schema=False)
 @app.get("/owner", include_in_schema=False)
 @app.get("/", include_in_schema=False)
 async def index():

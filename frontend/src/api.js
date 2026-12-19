@@ -1,14 +1,25 @@
 import { useEffect, useState, createContext, useContext } from "react";
 export const Context = createContext({});
 export const useApp = () => useContext(Context);
-export async function api(
+let miniToken;
+export function setMiniToken(value) {
+  miniToken = value;
+}
+export async function request(
   path,
   data,
   method = data === undefined ? "GET" : "POST",
+  signal,
 ) {
   const r = await fetch("/api" + path, {
     method,
-    headers: { "X-Aegis": "1", "Content-Type": "application/json" },
+    signal,
+    credentials: location.pathname === "/app" ? "omit" : "same-origin",
+    headers: {
+      ...(miniToken ? { Authorization: "Bearer " + miniToken } : {}),
+      "X-Aegis": "1",
+      "Content-Type": "application/json",
+    },
     body: data === undefined ? undefined : JSON.stringify(data),
   });
   if (!r.ok) {
@@ -19,7 +30,10 @@ export async function api(
       Array.isArray(d.detail) ? d.detail[0].msg : d.detail || "Request failed",
     );
   }
-  return r.json();
+  return r;
+}
+export async function api(...args) {
+  return (await request(...args)).json();
 }
 export function useData(path, ms = 0) {
   const { revision } = useApp(),
@@ -56,7 +70,9 @@ export const number = (x) => Number(x || 0).toLocaleString();
 export const download = (name, data) => {
   const a = document.createElement("a");
   a.href = URL.createObjectURL(
-    new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }),
+    data instanceof Blob
+      ? data
+      : new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }),
   );
   a.download = name;
   a.click();

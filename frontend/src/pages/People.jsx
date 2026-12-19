@@ -1,5 +1,13 @@
 import React, { useState } from "react";
-import { useApp, useData, date, pretty, number } from "../api";
+import {
+  request,
+  download,
+  useApp,
+  useData,
+  date,
+  pretty,
+  number,
+} from "../api";
 import { Box, Table, Data, Pager, Modal, Submit } from "../components/common";
 export function Profile({ row, close }) {
   const { base, mutate, readonly, group } = useApp(),
@@ -155,7 +163,7 @@ export function Members() {
   );
 }
 export function Log() {
-  const { base } = useApp(),
+  const { base, notify } = useApp(),
     [filters, update] = useState({}),
     [page, set] = useState(0);
   const url =
@@ -186,9 +194,20 @@ export function Log() {
           </label>
         ))}
       </div>
-      <a className="btn" href={"/api" + url + "&download=true"}>
+      <button
+        onClick={async () => {
+          try {
+            download(
+              "moderation.csv",
+              await (await request(url + "&download=true")).blob(),
+            );
+          } catch (e) {
+            notify(e.message, true);
+          }
+        }}
+      >
         Export CSV
-      </a>
+      </button>
       <Data resource={useData(url)}>
         {(rows) => (
           <>

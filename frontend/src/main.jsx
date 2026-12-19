@@ -1,7 +1,8 @@
 import React, { useEffect, useState, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import {
-  ShieldCheck,
+  UserRound,
+  LayoutGrid,
   Crown,
   Snowflake,
   LayoutDashboard,
@@ -31,6 +32,10 @@ import Settings from "./pages/Settings";
 import Engagement from "./pages/Engagement";
 import { Broadcast } from "./pages/Operations";
 import "./style.css";
+import "./community.css";
+import { mini, openSession, webApp } from "./telegram";
+import { Modal } from "./components/common";
+import Personal from "./pages/Personal";
 const nav = [
   ["Overview", LayoutDashboard, Dashboard],
   ["Members", UsersRound, Members],
@@ -47,17 +52,12 @@ const ownerRoute = location.pathname === "/owner";
 const Owner = React.lazy(() => import("./pages/Owner"));
 if (ownerRoute) document.title = "Yuki · Super Admin";
 function Brand() {
-  if (ownerRoute)
-    return (
-      <div className="brand">
-        <Snowflake />
-        Yuki
-      </div>
-    );
   return (
     <div className="brand">
-      <ShieldCheck />
-      Aegis
+      <span className="frost">
+        <Snowflake />
+      </span>
+      Yuki
     </div>
   );
 }
@@ -103,13 +103,13 @@ function Login() {
         <p>
           {ownerRoute
             ? "Sign in with Yuki’s owner Telegram account."
-            : "Sign in with the Telegram account you use to manage your groups."}
+            : "View your activity and manage your Telegram communities."}
         </p>
         <div ref={ref} className="min-h-12" />
         {error && <div className="error">{error}</div>}
         <small className="flex justify-center gap-2 mt-8">
           <LockKeyhole />
-          {ownerRoute ? "Bot owner only" : "Administrator access only"}
+          {ownerRoute ? "Bot owner only" : "Sign in securely with Telegram"}
         </small>
       </section>
     </div>
@@ -122,15 +122,17 @@ function App() {
     [revision, rev] = useState(0),
     [toast, setToast] = useState(),
     [open, show] = useState(false),
+    [pending, pickGroup] = useState(null),
     [failure, fail] = useState("");
   const timer = useRef();
   useEffect(() => {
-    api("/me")
+    openSession()
       .then((m) => {
         const query = new URLSearchParams(location.search);
         if (
           m.owner &&
           !ownerRoute &&
+          !mini &&
           !query.has("group") &&
           query.get("console") !== "groups"
         ) {
@@ -139,6 +141,10 @@ function App() {
         }
         setMe(m);
         if (ownerRoute) return;
+        if (!m.groups.length) {
+          go(10);
+          return;
+        }
         if (m.groups.some((g) => String(g.chat_id) === query.get("group"))) {
           select(query.get("group"));
           if (query.get("page") === "settings") go(9);
@@ -147,15 +153,43 @@ function App() {
         if (m.groups.length === 1) select(String(m.groups[0].chat_id));
       })
       .catch((e) =>
-        e.message.includes("Log in") ? setMe(null) : fail(e.message),
+        !mini && e.message.includes("Log in") ? setMe(null) : fail(e.message),
       );
-    window.addEventListener("logout", () => setMe(null));
+    const logout = () => {
+      setMe(null);
+      if (mini)
+        fail(
+          "Your session ended. Close this window and reopen Yuki in Telegram.",
+        );
+    };
+    window.addEventListener("logout", logout);
+    return () => window.removeEventListener("logout", logout);
   }, []);
+  useEffect(() => {
+    if (!me || !mini || !webApp()?.isVersionAtLeast("6.1")) return;
+    const back = webApp().BackButton;
+    const handle = () => {
+      const close = document.querySelector(
+        '[role="dialog"] button[aria-label="Close"]',
+      );
+      if (close) close.click();
+      else if (open) show(false);
+      else if (me.groups.length) {
+        go(0);
+        window.scrollTo(0, 0);
+      }
+    };
+    if (pending !== null || open || (page && me.groups.length)) back.show();
+    else back.hide();
+    back.onClick(handle);
+    return () => back.offClick(handle);
+  }, [me, page, open, pending]);
   if (failure)
     return (
       <div className="login">
         <section>
-          {failure}
+          <Brand />
+          <p>{failure}</p>
           <button onClick={() => location.reload()}>Retry</button>
         </section>
       </div>
@@ -169,7 +203,8 @@ function App() {
   if (!me) return <Login />;
   const group = me.groups.find((x) => String(x.chat_id) === id),
     base = ownerRoute ? "/owner" : "/groups/" + id;
-  const [title, , View] = nav[page],
+  const [title, , View] =
+      page === 10 ? ["My activity", UserRound, Personal] : nav[page],
     refresh = () => rev((x) => x + 1);
   function notify(message, error = false) {
     setToast({ message, error });
@@ -202,9 +237,32 @@ function App() {
     refresh,
     page,
     readonly: group?.role === "moderator",
+    navigate,
+    async checkAccess() {
+      try {
+        const user = await api("/me");
+        setMe(user);
+        if (!user.groups.length)
+          return notify(
+            "No admin groups yet. Check that Yuki is an administrator.",
+          );
+        select(user.groups.length === 1 ? String(user.groups[0].chat_id) : "");
+        go(0);
+      } catch (e) {
+        notify(e.message, true);
+      }
+    },
   };
   function navigate(i) {
-    if (!id && i > 0 && me.groups.length) select(String(me.groups[0].chat_id));
+    if (!id && i > 0 && i < 10 && me.groups.length > 1) {
+      pickGroup(i);
+      show(false);
+      return;
+    }
+    if (!id && i > 0 && i < 10 && me.groups.length)
+      select(String(me.groups[0].chat_id));
+    if (mini && webApp()?.isVersionAtLeast("6.1"))
+      webApp().HapticFeedback.selectionChanged();
     go(i);
     show(false);
     window.scrollTo(0, 0);
@@ -247,7 +305,28 @@ function App() {
           </div>
         )
       ) : (
-        <div className="shell">
+        <div className="shell community">
+          {pending !== null && (
+            <Modal title="Choose a group" close={() => pickGroup(null)}>
+              <div className="stack">
+                {me.groups.map((g) => (
+                  <button
+                    className="justify-start"
+                    key={g.chat_id}
+                    onClick={() => {
+                      select(String(g.chat_id));
+                      go(pending);
+                      pickGroup(null);
+                      window.scrollTo(0, 0);
+                    }}
+                  >
+                    <span className="avatar">{g.title[0]}</span>
+                    <span className="truncate">{g.title}</span>
+                  </button>
+                ))}
+              </div>
+            </Modal>
+          )}
           {open && (
             <div className="veil lg:hidden" onClick={() => show(false)} />
           )}
@@ -258,53 +337,70 @@ function App() {
                 <X />
               </button>
             </div>
-            <div className="workspace">
-              <span className="avatar">{group?.title[0] || <Globe2 />}</span>
-              <div className="truncate">{group?.title || "All groups"}</div>
-              <ChevronDown />
-              <select
-                aria-label="Select group"
-                value={id}
-                onChange={(e) => {
-                  select(e.target.value);
-                  if (!e.target.value) go(0);
-                  show(false);
-                }}
-              >
-                <option value="">All groups</option>
-                {me.groups.map((g) => (
-                  <option key={g.chat_id} value={g.chat_id}>
-                    {g.title}
-                  </option>
-                ))}
-              </select>
-            </div>
+            {!!me.groups.length && (
+              <div className="workspace">
+                <span className="avatar">{group?.title[0] || <Globe2 />}</span>
+                <div className="truncate">{group?.title || "All groups"}</div>
+                <ChevronDown />
+                <select
+                  aria-label="Select group"
+                  value={id}
+                  onChange={(e) => {
+                    select(e.target.value);
+                    if (!e.target.value) go(0);
+                    show(false);
+                  }}
+                >
+                  <option value="">All groups</option>
+                  {me.groups.map((g) => (
+                    <option key={g.chat_id} value={g.chat_id}>
+                      {g.title}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
             <nav>
-              {nav.map(([name, Icon], i) => (
-                <React.Fragment key={name}>
-                  {[0, 3, 7, 9].includes(i) && (
-                    <small>
-                      {
+              {!!me.groups.length &&
+                nav.map(([name, Icon], i) => (
+                  <React.Fragment key={name}>
+                    {[0, 3, 7, 9].includes(i) && (
+                      <small>
                         {
-                          0: "Workspace",
-                          3: "Moderation",
-                          7: "Community",
-                          9: "System",
-                        }[i]
-                      }
-                    </small>
-                  )}
-                  <button
-                    onClick={() => navigate(i)}
-                    className={page === i ? "selected" : ""}
-                  >
-                    <Icon />
-                    {name}
-                  </button>
-                </React.Fragment>
-              ))}
+                          {
+                            0: "Workspace",
+                            3: "Moderation",
+                            7: "Community",
+                            9: "System",
+                          }[i]
+                        }
+                      </small>
+                    )}
+                    <button
+                      onClick={() => navigate(i)}
+                      className={page === i ? "selected" : ""}
+                    >
+                      <Icon />
+                      {name}
+                    </button>
+                  </React.Fragment>
+                ))}
+              <small>Account</small>
+              <button
+                className={page === 10 ? "selected" : ""}
+                onClick={() => navigate(10)}
+              >
+                <UserRound />
+                My activity
+              </button>
               {me.owner && (
-                <button onClick={() => location.assign("/owner")}>
+                <button
+                  onClick={() =>
+                    mini
+                      ? webApp().openLink(location.origin + "/owner")
+                      : location.assign("/owner")
+                  }
+                >
                   <Crown />
                   Super Admin
                 </button>
@@ -315,14 +411,25 @@ function App() {
               <div className="flex-1 truncate">
                 {me.name}
                 <small className="block capitalize">
-                  {me.owner ? "Owner" : group?.role || "Administrator"}
+                  {me.owner
+                    ? "Owner"
+                    : group?.role ||
+                      (me.groups.length ? "Administrator" : "Member")}
                 </small>
               </div>
               <button
                 aria-label="Sign out"
                 onClick={async () => {
-                  await api("/auth/logout", {});
-                  setMe(null);
+                  try {
+                    await api("/auth/logout", {});
+                    if (mini) {
+                      fail("Signed out. Reopen Yuki to continue.");
+                      webApp().close();
+                    }
+                    setMe(null);
+                  } catch (e) {
+                    notify(e.message, true);
+                  }
                 }}
               >
                 <LogOut />
@@ -338,52 +445,101 @@ function App() {
               >
                 <Menu />
               </button>
-              <span className="truncate">{group?.title || "All groups"}</span>
-              <span className="opacity-40">/</span>
-              {title}
+              <div className="top-group">
+                <span className="frost lg:hidden">
+                  <Snowflake />
+                </span>
+                {page === 10 ? (
+                  "Yuki"
+                ) : (
+                  <>
+                    <b className="truncate">{group?.title || "All groups"}</b>
+                    <ChevronDown />
+                    <select
+                      aria-label="Switch group"
+                      value={id}
+                      onChange={(e) => {
+                        select(e.target.value);
+                        if (!e.target.value) go(0);
+                      }}
+                    >
+                      <option value="">All groups</option>
+                      {me.groups.map((g) => (
+                        <option key={g.chat_id} value={g.chat_id}>
+                          {g.title}
+                        </option>
+                      ))}
+                    </select>
+                  </>
+                )}
+              </div>
+              <div className="hidden lg:block text-slate-400">/</div>
+              <div className="hidden lg:block">{title}</div>
               <span className="flex-1" />
               <button aria-label="Refresh" onClick={refresh}>
                 <RefreshCw />
               </button>
+              <button
+                className="avatar me-button"
+                aria-label="My profile"
+                onClick={() => navigate(10)}
+              >
+                {me.name[0]}
+              </button>
             </header>
             <article key={page + id}>
-              <div className="heading">
-                <div>
-                  <h1>{title}</h1>
-                  <p>
-                    {
-                      [
-                        "Community activity and moderation at a glance.",
-                        "Search members and review their activity.",
-                        "Review actions taken by admins and automations.",
-                        "Control what reaches your group.",
-                        "Design the first steps for new members.",
-                        "Manage saved messages and automatic replies.",
-                        "Set escalation rules and review restrictions.",
-                        "Manage rewards, posts and campaigns.",
-                        "Send an announcement and track delivery.",
-                        "Configure group preferences and permissions.",
-                      ][page]
-                    }
-                  </p>
+              {page !== 0 && page !== 10 && (
+                <div className="heading">
+                  <div>
+                    <h1>{title}</h1>
+                    <p>
+                      {
+                        [
+                          "Community activity and moderation at a glance.",
+                          "Search members and review their activity.",
+                          "Review actions taken by admins and automations.",
+                          "Control what reaches your group.",
+                          "Design the first steps for new members.",
+                          "Manage saved messages and automatic replies.",
+                          "Set escalation rules and review restrictions.",
+                          "Manage rewards, posts and campaigns.",
+                          "Send an announcement and track delivery.",
+                          "Configure group preferences and permissions.",
+                        ][page]
+                      }
+                    </p>
+                  </div>
                 </div>
-                {page === 0 && (
-                  <span className="live">
-                    <i />
-                    Live overview
-                  </span>
-                )}
-              </div>
-              {!me.groups.length ? (
-                <div className="box">
-                  Add the bot as an administrator in a Telegram group, then
-                  reload.
-                </div>
-              ) : (
-                <View />
               )}
+              <View />
             </article>
           </main>
+          {!!me.groups.length && (
+            <div className="mobile-tabs lg:hidden">
+              {[
+                [0, "Home", LayoutDashboard],
+                [1, "Members", UsersRound],
+                [3, "Protect", Shield],
+                [2, "Log", ScrollText],
+                [-1, "More", LayoutGrid],
+              ].map(([i, name, Icon]) => (
+                <button
+                  key={i}
+                  className={
+                    i === page || (i < 0 && ![0, 1, 2, 3].includes(page))
+                      ? "current"
+                      : ""
+                  }
+                  onClick={() => (i < 0 ? show(true) : navigate(i))}
+                >
+                  <span>
+                    <Icon />
+                  </span>
+                  {name}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
       )}
       {toast && (

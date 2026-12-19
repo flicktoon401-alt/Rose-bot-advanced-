@@ -230,3 +230,77 @@ async def test_interrupted_announcement(monkeypatch):
         "broadcasts", dict(sent=1, failed=0, cursor_id=51), id=job["id"]
     )
     db.error.assert_awaited_once()
+
+
+def launch(token, at, uid=321):
+    import json
+    from urllib.parse import urlencode
+
+    fields = {
+        "user": json.dumps(
+            dict(id=uid, first_name="Mina ❄", username="yuki_member"),
+            ensure_ascii=False,
+        ),
+        "auth_date": str(at),
+        "query_id": "query+id=",
+        "chat_type": "sender",
+        "signature": "additional-telegram-field",
+    }
+    message = "\n".join(f"{k}={fields[k]}" for k in sorted(fields))
+    secret = hmac.digest(b"WebAppData", token.encode(), "sha256")
+    fields["hash"] = hmac.digest(secret, message.encode(), "sha256").hex()
+    return urlencode(fields)
+
+
+def test_mini_signature():
+    from api.auth import telegram_user
+
+    token = secrets.token_hex()
+    raw = launch(token, 1000)
+    assert telegram_user(raw, token, 1010)["id"] == 321
+    assert telegram_user(raw.replace("321", "999"), token, 1010) is None
+    assert telegram_user(raw + "&user=forged", token, 1010) is None
+    assert telegram_user(raw, token, 1301) is None
+    assert telegram_user(raw, token, 969) is None
+    assert telegram_user(raw, token + "1", 1010) is None
+    assert telegram_user(launch(token, 1000, False), token, 1010) is None
+    assert telegram_user("user=invalid&hash=invalid", token, 1010) is None
+
+
+@pytest.mark.asyncio
+async def test_mini_session_and_personal_data(web, monkeypatch):
+    raw = launch(config.TOKEN, int(time.time()))
+    assert (
+        await web.post("/api/auth/mini", json={"init_data": raw + "x"})
+    ).status_code == 401
+    assert (await web.get("/api/personal")).status_code == 401
+    await login(web)
+    result = await web.post("/api/auth/mini", json={"init_data": raw})
+    assert result.status_code == 200 and "set-cookie" not in result.headers
+    web.headers["Authorization"] = "Bearer " + result.json()["token"]
+    monkeypatch.setattr(db, "all_rows", AsyncMock(return_value=[]))
+    monkeypatch.setattr(t, "role", AsyncMock(return_value=None))
+    me = (await web.get("/api/me")).json()
+    assert me == dict(name="Mina ❄", owner=False, groups=[])
+    assert (await web.get("/api/groups/-100/dashboard")).status_code == 403
+    assert (await web.get("/api/global")).status_code == 403
+    assert (await web.get("/api/personal?user_id=999")).status_code == 200
+    assert db.all_rows.await_args.kwargs["user_id"] == "eq.321"
+    assert "settings" not in db.all_rows.await_args.kwargs["select"]
+    web.headers["Authorization"] = "Bearer broken"
+    assert (await web.get("/api/me")).status_code == 401
+    assert (await web.get("/api/personal")).status_code == 401
+
+
+@pytest.mark.asyncio
+async def test_mini_framing(web, tmp_path, monkeypatch):
+    from api import app as app_module
+
+    (tmp_path / "index.html").write_text("Mini App")
+    monkeypatch.setattr(app_module, "dist", tmp_path)
+    mini = await web.get("/app")
+    assert mini.status_code == 200
+    assert "x-frame-options" not in mini.headers
+    assert "https://web.telegram.org" in mini.headers["content-security-policy"]
+    assert (await web.get("/owner")).headers["x-frame-options"] == "DENY"
+    assert (await web.get("/")).headers["x-frame-options"] == "DENY"

@@ -7,7 +7,8 @@ import time
 import uvicorn
 from aiogram import Bot, Dispatcher
 from aiogram.exceptions import TelegramRetryAfter
-from aiogram.types import BotCommand
+from aiogram.types import BotCommand, MenuButtonWebApp
+from .keyboards import mini_app
 
 from . import config, db, utils
 from .handlers import router, scheduler
@@ -50,6 +51,13 @@ async def poll(bot):
             await bot.set_my_short_description(
                 "Community moderation, automation and analytics for Telegram groups."
             )
+            try:
+                await bot.set_chat_menu_button(
+                    menu_button=MenuButtonWebApp(text="Open Yuki", web_app=mini_app())
+                )
+            except Exception as exc:
+                # The private inline buttons work independently of the menu.
+                await db.error(exc)
             online = True
             last_poll = time.monotonic()
             await dp.start_polling(

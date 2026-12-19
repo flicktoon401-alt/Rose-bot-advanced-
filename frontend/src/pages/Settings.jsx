@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { Trash2, Plus } from "lucide-react";
-import { api, useApp, useData, date, pretty, download } from "../api";
+import { api, request, useApp, useData, date, pretty, download } from "../api";
 import { Data, Box, Toggle, Table, Modal, Submit } from "../components/common";
 import { Composer, Preview } from "../components/Composer";
 function Fields({ d, title, fields }) {
@@ -208,12 +208,7 @@ function Library({ d, table }) {
             <Attachment
               item={item}
               url={
-                "/api" +
-                base +
-                "/media/" +
-                table +
-                "/" +
-                encodeURIComponent(item.name)
+                base + "/media/" + table + "/" + encodeURIComponent(item.name)
               }
             />
           )}
@@ -251,14 +246,38 @@ function Library({ d, table }) {
     </Box>
   );
 }
-function Attachment({ item, url }) {
+function Attachment({ item, url: path }) {
+  const [src, set] = useState(null);
+  useEffect(() => {
+    const controller = new AbortController();
+    let uri;
+    request(path, undefined, "GET", controller.signal)
+      .then((r) => r.blob())
+      .then((data) => {
+        if (controller.signal.aborted) return;
+        uri = URL.createObjectURL(data);
+        set({ path, uri });
+      })
+      .catch((e) => {
+        if (!controller.signal.aborted) set({ path, error: e.message });
+      });
+    return () => {
+      controller.abort();
+      if (uri) URL.revokeObjectURL(uri);
+    };
+  }, [path, item.media.id]);
+  if (src?.path !== path) return <small>Loading preview…</small>;
+  if (src.error) return <small>{src.error}</small>;
+  const url = src.uri;
   const k = item.media.kind;
   return ["photo", "sticker"].includes(k) ? (
     <img className="max-h-40" src={url} alt={k} />
   ) : ["audio", "voice"].includes(k) ? (
     <audio controls src={url} />
   ) : k === "document" ? (
-    <a href={url}>Download attachment</a>
+    <a href={url} download="attachment">
+      Download attachment
+    </a>
   ) : (
     <video controls className="max-h-40" src={url} />
   );
@@ -637,9 +656,39 @@ export { Fields };
 export default function Settings() {
   const { base, refresh } = useApp();
   useEffect(() => {
-    const events = new EventSource("/api" + base + "/changes");
-    events.onmessage = refresh;
-    return () => events.close();
+    // EventSource cannot attach a Mini App session header.
+    const controller = new AbortController();
+    let timer;
+    async function listen() {
+      try {
+        const response = await request(
+          base + "/changes",
+          undefined,
+          "GET",
+          controller.signal,
+        );
+        const reader = response.body.getReader();
+        const decoder = new TextDecoder();
+        let pending = "";
+        for (;;) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          const chunks = (
+            pending + decoder.decode(value, { stream: true })
+          ).split("\n\n");
+          pending = chunks.pop();
+          if (chunks.includes("data: refresh")) refresh();
+        }
+      } catch {
+        if (controller.signal.aborted) return;
+      }
+      if (!controller.signal.aborted) timer = setTimeout(listen, 3000);
+    }
+    listen();
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
   }, [base]);
   return (
     <Data resource={useData(base + "/settings")}>

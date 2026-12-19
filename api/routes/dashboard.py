@@ -14,3 +14,16 @@ async def overview(user: User = Depends(session)):
 @router.get("/groups/{c}/dashboard")
 async def dashboard(c: int, user: User = Depends(member)):
     return await db.rpc("dashboard", ids=[c])
+
+
+@router.get("/personal")
+async def personal(user: User = Depends(session)):
+    """Only show the signed-in member's own recorded activity."""
+    return await db.all_rows(
+        "members",
+        select="messages_count,xp,level,reputation,last_active,groups!inner(title)",
+        user_id=f"eq.{user.id}",
+        status="in.(member,muted)",
+        order="last_active.desc.nullslast,chat_id",
+        **{"groups.active": "eq.true"},
+    )

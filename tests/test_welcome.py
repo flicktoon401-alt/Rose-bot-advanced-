@@ -64,7 +64,7 @@ async def test_start(session):
     )
     links = buttons(welcome)
     assert links[0].url.startswith("https://t.me/YukiTestBot?startgroup=")
-    assert links[-1].url == config.PANEL
+    assert links[-1].web_app.url == config.PANEL + "/app" and links[-1].url is None
     assert {b.callback_data for b in links if b.callback_data} == {
         "guide:help",
         "guide:setup",
@@ -140,7 +140,7 @@ async def test_intro_link_still_opens_verification(session, monkeypatch):
         ("/help /warn", "/warn Repeated"),
         ("/commands", "command guide"),
         ("/setup", "Pin messages"),
-        ("/dashboard", "web dashboard"),
+        ("/dashboard", "Mini App"),
         ("/help unknown", "couldn’t find"),
     ],
 )
@@ -197,3 +197,22 @@ async def test_owner_menu(session, monkeypatch):
         await callback(q)
         assert calls[-1].show_alert
     db.rpc.assert_awaited_once_with("global_stats")
+
+
+@pytest.mark.asyncio
+async def test_mini_entry_points(session):
+    from bot.keyboards import mini_app
+
+    bot, calls = session
+    await message(incoming(bot, "/dashboard"))
+    launch = buttons(calls[-1])[0]
+    assert not launch.url and launch.web_app.url == config.PANEL + "/app"
+    await message(incoming(bot, "/panel"))
+    assert any(
+        b.web_app and b.web_app.url == config.PANEL + "/app" for b in buttons(calls[-1])
+    )
+    assert mini_app(-10015).url == config.PANEL + "/app?group=-10015"
+    assert not any(
+        b.web_app
+        for b in guide.private_link("dashboard", "YukiTestBot")[1].inline_keyboard[0]
+    )

@@ -1,6 +1,6 @@
 from .. import config, db
 from .. import utils as t
-from ..keyboards import keys
+from ..keyboards import keys, mini_app
 from . import guide
 
 pending = {}
@@ -33,7 +33,7 @@ async def picker(u, username):
     return text, keys(
         *rows,
         [("Add Yuki to a Group", guide.add_link(username))],
-        [("Main Menu", "guide:home"), ("Web Dashboard", config.PANEL)],
+        [("Main Menu", "guide:home"), ("Open Yuki", mini_app())],
     )
 
 
@@ -62,7 +62,7 @@ def page(c, s, i):
             ("Next ›", f"pm:{c}:{(i + 1) % ((len(fields) + 5) // 6)}"),
         ]
     )
-    rows.append([("Actions", f"actions:{c}:0"), ("Content & analytics", config.PANEL)])
+    rows.append([("Actions", f"actions:{c}:0"), ("Dashboard", mini_app(c))])
     rows.append([("My Groups", "guide:groups"), ("Main Menu", "guide:home")])
     return keys(*rows)
 

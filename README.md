@@ -23,6 +23,14 @@ Telegram moderation, engagement and analytics with aiogram 3, FastAPI, React, Re
 
 The free service can sleep after about 15 minutes without incoming HTTP traffic. Outbound Telegram polling does not reliably prevent sleep. A sleeping instance cannot process updates, captchas or timers until woken. An external uptime monitor can request the public /health endpoint at intervals if permitted by the provider. This uses free hours and cannot guarantee availability. Use an always-on service for time-critical enforcement. Render's disk is disposable.
 
+## Telegram Mini App
+
+In a private chat with Yuki, use **Open Yuki** beside the message field, send `/dashboard`, or request a new `/start` message and tap **Open Yuki Mini App**. Previously sent messages keep their original buttons. Telegram only supports these inline Mini App buttons in private bot chats. The bot registers its default menu button at startup. The Mini App is hosted at `/app` on the same HTTPS service. Keep PANEL_URL set to the origin, without a path. There is no extra hosting step or new secret.
+
+Everyone can open the Mini App. Members see their own recorded activity for active groups, a command guide, and an option to add Yuki. The bot must be present and receive messages for activity to appear. Stats refresh after the next database flush. Group controls require verified admin access. From the admin screen, tap a metric to change the chart and choose 7, 14, or 30 days. The separate owner dashboard remains at `/owner`.
+
+The API checks signed Telegram launch data and allows five minutes to start a session. Mini App requests use an in-memory session that expires after twelve hours and does not depend on third-party cookies. If a launch expires, close and reopen Yuki from Telegram. Opening the plain `/app` URL in a browser does not supply Telegram launch data. The existing browser console at `/` still uses the Login Widget. Some Telegram clients limit file downloads inside their WebView. The browser console also supports CSV and backup downloads.
+
 ## Yuki Super Admin
 
 Set OWNER_ID to the numeric ID returned by sending /id to Yuki privately. After Render finishes deploying, send /owner in the same private chat or open /owner on the panel domain. Sign in with that Telegram account. The owner also gets a Super Admin button on /start and a shortcut from the group console. Group creators and other administrators do not receive bot-wide privileges. Use /?console=groups to return to the group console.

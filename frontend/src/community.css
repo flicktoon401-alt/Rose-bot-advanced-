@@ -1,0 +1,727 @@
+:root {
+  --bg: #f4f7fc;
+  --ink: #13243f;
+  --text: #354964;
+  --muted: #586d89;
+  --line: #e0e7f1;
+  --tint: #e6f0ff;
+  --hover: #f0f5fc;
+  --accent: #205ec8;
+  --border: #cbd8e8;
+}
+.community {
+  min-height: 100vh;
+  background: var(--bg);
+}
+.community .box {
+  border-radius: 16px;
+  box-shadow:
+    0 3px 7px #38567e05,
+    0 1px 2px #11244803;
+}
+.community .primary:hover,
+.community .add-yuki:hover {
+  background: #154ea7;
+}
+.community .avatar,
+.orbit {
+  background: var(--tint);
+  color: var(--accent);
+}
+.community .brand,
+.login .brand {
+  font-size: 23px;
+  letter-spacing: -0.05em;
+}
+.frost {
+  display: inline-grid;
+  place-items: center;
+  background: linear-gradient(145deg, #489eff, #205acd);
+  border: 1px solid #3887ef;
+  box-shadow: 0 3px 6px #2460aa22;
+  border-radius: 11px;
+  width: 35px;
+  height: 35px;
+  flex: none;
+}
+.frost svg.lucide,
+.brand .frost svg.lucide {
+  width: 23px;
+  height: 23px;
+  color: white;
+  stroke-width: 2;
+}
+.community .workspace {
+  background: #f8faff;
+}
+.community nav button {
+  height: 40px;
+  border-radius: 10px;
+}
+.community nav button.selected {
+  font-weight: 650;
+}
+.community main header {
+  gap: 14px;
+}
+.community .me-button {
+  font-weight: 700;
+  border: none;
+  color: #175fc7;
+  border-radius: 50%;
+  width: 34px;
+  min-height: 34px;
+}
+.top-group {
+  position: relative;
+  min-width: 0;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  color: var(--ink);
+  font-weight: 650;
+  font-size: 14px;
+}
+.top-group select {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+}
+.top-group:focus-within {
+  outline: 2px solid var(--accent);
+  border-radius: 7px;
+}
+.top-group .frost {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+}
+.top-group .frost svg.lucide {
+  width: 19px;
+  height: 19px;
+}
+@media (min-width: 1024px) {
+  .community header .frost {
+    display: none;
+  }
+}
+.community article {
+  padding-top: 24px;
+  max-width: 1550px;
+}
+.community h1 {
+  letter-spacing: -0.04em;
+}
+.community h2 {
+  letter-spacing: -0.022em;
+  font-weight: 650;
+  font-size: 16px;
+}
+.dayline {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 1px 12px;
+}
+.community .metrics {
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 18px;
+}
+.community .metrics .kpi {
+  grid-column: span 3;
+  display: flex;
+  align-items: flex-start;
+  flex-direction: column;
+  gap: 6px;
+  position: relative;
+  overflow: hidden;
+  white-space: normal;
+  min-width: 0;
+  padding: 16px 18px;
+  font-variant-numeric: tabular-nums;
+}
+.community .metrics .kpi[aria-pressed="true"] {
+  border-color: var(--kpi);
+  box-shadow: 0 0 0 1px var(--kpi);
+}
+.community .kpi small:first-child {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text);
+  font-size: 13px;
+}
+.community .kpi svg.lucide {
+  color: var(--kpi);
+}
+.community .metrics strong {
+  color: var(--ink);
+  margin: 0;
+  line-height: 1.25;
+  font-weight: 680;
+  font-size: clamp(23px, 2vw, 34px);
+}
+.community .up {
+  color: #057958;
+}
+.community .spark {
+  width: 47%;
+  height: 37%;
+  right: 12px;
+  bottom: 9px;
+}
+.community .metrics .minor {
+  grid-column: span 4;
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+  padding: 14px;
+}
+.community .metrics .minor strong {
+  margin-left: auto;
+  font-size: 18px;
+}
+.community .minor .spark {
+  display: none;
+}
+#activity-charts {
+  scroll-margin-top: 68px;
+}
+.community .dashboard > .box {
+  min-width: 0;
+}
+.period {
+  display: flex;
+  background: #f1f5fa;
+  padding: 3px;
+  border-radius: 10px;
+}
+.period button,
+.community .link {
+  border: none;
+  background: transparent;
+  padding: 4px 10px;
+  font-size: 12px;
+  min-height: 27px;
+  color: var(--muted);
+}
+.period [aria-pressed="true"] {
+  background: white;
+  color: var(--accent);
+  font-weight: 650;
+  box-shadow: 0 1px 4px #152d511c;
+}
+.community .link {
+  color: var(--accent);
+  padding-right: 0;
+}
+.community .feed .avatar {
+  border-radius: 12px;
+  width: 35px;
+  height: 35px;
+}
+.community .feed .action-join,
+.community .feed .action-approve {
+  color: #00806a;
+  background: #dff8ef;
+}
+.community .feed .action-ban,
+.community .feed .action-warn {
+  color: #b84332;
+  background: #ffede7;
+}
+.community .feed > div {
+  font-weight: 550;
+}
+.community .feed small {
+  font-weight: 400;
+}
+.community .add-yuki {
+  background: var(--accent);
+  color: #fff;
+  border: none;
+}
+.stat-list {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 17px;
+}
+.stat-list > div {
+  display: grid;
+  gap: 6px;
+  background: var(--bg);
+  border-radius: 12px;
+  padding: 14px;
+}
+.stat-list svg {
+  color: var(--accent);
+}
+.stat-list b {
+  font-size: 22px;
+}
+.my-stat + .my-stat {
+  border-top: 1px solid var(--line);
+  margin-top: 18px;
+  padding-top: 18px;
+}
+.my-stat h2 {
+  overflow-wrap: anywhere;
+}
+.no-stats {
+  text-align: center;
+  padding: 23px 10px;
+}
+.no-stats svg.lucide {
+  width: 32px;
+  height: 32px;
+  margin: 0 auto 12px;
+  color: var(--accent);
+}
+.no-stats p {
+  max-width: 380px;
+  margin: 8px auto;
+}
+.cmd {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 13px 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+.cmd b {
+  color: var(--accent);
+  min-width: 92px;
+}
+.cmd + .cmd {
+  border-top: 1px solid var(--line);
+}
+.login {
+  background:
+    radial-gradient(ellipse at top, #d8ebff, transparent 69%), var(--bg);
+}
+@media (max-width: 1023px) {
+  .community article {
+    padding: 16px 16px calc(96px + env(safe-area-inset-bottom));
+  }
+  .community main header {
+    height: 57px;
+    padding: 0 12px;
+    gap: 8px;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+  .community .mobile-tabs {
+    position: fixed;
+    z-index: 12;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: white;
+    box-shadow: 0 -4px 20px #274e8308;
+    display: flex;
+    border-top: 1px solid var(--line);
+    padding: 4px 4px calc(5px + env(safe-area-inset-bottom));
+  }
+  .mobile-tabs button {
+    flex: 1;
+    gap: 4px;
+    min-width: 0;
+    flex-direction: column;
+    border: none;
+    font-size: 11px;
+    font-weight: 550;
+    color: var(--muted);
+    background: transparent;
+    padding: 7px 2px;
+  }
+  .mobile-tabs button.current {
+    color: var(--accent);
+    font-weight: 680;
+  }
+  .mobile-tabs svg.lucide {
+    width: 20px;
+    height: 20px;
+  }
+  .mobile-tabs .current svg.lucide {
+    stroke-width: 2.5;
+  }
+  .community + .toast {
+    bottom: calc(80px + env(safe-area-inset-bottom));
+  }
+  .community .dashboard {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .community .metrics .minor {
+    gap: 6px;
+  }
+  .community .metrics .kpi {
+    padding: 13px;
+  }
+  .stat-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .community input,
+  .community select,
+  .community textarea {
+    font-size: 16px;
+  }
+}
+@media (max-width: 760px) {
+  .community .metrics {
+    gap: 10px;
+  }
+  .community .metrics .kpi {
+    grid-column: span 6;
+    border-radius: 13px;
+    gap: 5px;
+    padding: 13px;
+  }
+  .community .metrics .minor {
+    grid-column: span 4;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 3px;
+    padding: 11px;
+  }
+  .community .metrics .minor strong {
+    margin: 0;
+    font-size: 18px;
+  }
+  .community .kpi small:first-child {
+    font-size: 12px;
+    gap: 6px;
+  }
+  .community .minor small:first-child {
+    font-size: 11px;
+    gap: 4px;
+  }
+  .community .minor svg.lucide {
+    width: 14px;
+    height: 14px;
+  }
+  .community .metrics .kpi .spark {
+    width: 40%;
+    height: 27%;
+  }
+  .community .heading p {
+    font-size: 13px;
+  }
+  .community .heading {
+    margin-bottom: 14px;
+  }
+  .community article {
+    padding-left: 13px;
+    padding-right: 13px;
+  }
+  .community .fields {
+    grid-template-columns: 1fr;
+  }
+  .community .box {
+    border-radius: 14px;
+  }
+  .community .period button {
+    padding: 4px 8px;
+  }
+  .community .dashboard .chart {
+    height: 185px;
+  }
+}
+@media (max-width: 365px) {
+  .community .minor svg.lucide {
+    display: none;
+  }
+  .community .metrics .kpi {
+    padding: 10px 9px;
+  }
+  .community .kpi small:first-child {
+    font-size: 11px;
+  }
+  .community .kpi small:last-of-type {
+    font-size: 10px;
+  }
+  .community .dayline h2 {
+    font-size: 14px;
+  }
+  .community .dayline small {
+    font-size: 11px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .community * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+.community button,
+.community .btn {
+  border-radius: 11px;
+  font-weight: 550;
+  transition:
+    background 0.2s,
+    box-shadow 0.2s,
+    transform 0.18s;
+}
+.community button:active,
+.community .btn:active {
+  transform: scale(0.965);
+}
+.community .primary,
+.community .add-yuki {
+  border: 0;
+  color: white;
+  background: linear-gradient(170deg, #3687fa, #155cce);
+  box-shadow:
+    inset 0 1px #ffffff47,
+    0 3px 6px #165aca22;
+  padding: 10px 17px;
+}
+.community header button {
+  border-radius: 50%;
+}
+.community nav button svg.lucide,
+.community header button svg.lucide {
+  width: 19px;
+  height: 19px;
+}
+.community nav .selected svg,
+.mobile-tabs .current svg {
+  fill: #2275ee20;
+  stroke-width: 2.2;
+}
+.community .action-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: 0 0 14px;
+}
+.community .action-head h1 {
+  font-size: 22px;
+  line-height: 1.35;
+}
+.community .action-head button {
+  color: #39715e;
+  gap: 6px;
+}
+.action-head i {
+  width: 7px;
+  height: 7px;
+  background: #0ca774;
+  border-radius: 50%;
+  box-shadow: 0 0 0 3px #0ca77415;
+}
+.action-head button svg.lucide {
+  width: 14px;
+}
+.quick {
+  display: flex;
+  gap: 13px;
+  margin: 0 0 26px;
+}
+.community .quick button {
+  flex: 1;
+  min-width: 0;
+  gap: 12px;
+  border: 1px solid var(--line);
+  border-radius: 17px;
+  padding: 16px 14px;
+  color: #1c3452;
+  font-size: 14px;
+  justify-content: start;
+  font-weight: 630;
+  box-shadow: 0 2px 4px #1b335509;
+  --icon-top: #52a3ff;
+  --icon-bottom: #1465df;
+  --glow: #2679ea36;
+}
+.quick button:nth-child(2) {
+  --icon-top: #37d8b8;
+  --icon-bottom: #009482;
+  --glow: #00a68b36;
+}
+.quick button:nth-child(3) {
+  --icon-top: #aa8bff;
+  --icon-bottom: #7043de;
+  --glow: #754ae237;
+}
+.quick button:nth-child(4) {
+  --icon-top: #ffa85b;
+  --icon-bottom: #f16326;
+  --glow: #ed7b3838;
+}
+.quick button:nth-child(5) {
+  --icon-top: #7995b9;
+  --icon-bottom: #405777;
+  --glow: #475f8536;
+}
+.quick button > span {
+  display: grid;
+  place-items: center;
+  flex: none;
+  color: white;
+  width: 46px;
+  height: 46px;
+  border-radius: 15px;
+  background: linear-gradient(150deg, var(--icon-top), var(--icon-bottom) 94%);
+  box-shadow:
+    inset 0 2px 1px #ffffff45,
+    inset 0 -2px 2px #19305315,
+    0 4px 8px var(--glow);
+  transition: transform 0.2s;
+}
+.quick button > span svg.lucide {
+  height: 25px;
+  width: 25px;
+  stroke-width: 2;
+  fill: #ffffff30;
+  filter: drop-shadow(0 1px 1px #122e5824);
+}
+.quick button > svg.shallow {
+  margin-left: auto;
+  width: 16px;
+  color: #8798ae;
+}
+.community .quick button:focus-visible {
+  outline: 2px solid var(--icon-bottom);
+}
+.community .kpi small:first-child {
+  font-weight: 550;
+}
+.community .kpi small:first-child svg {
+  stroke-width: 2.1;
+  fill: color-mix(in srgb, var(--kpi) 10%, transparent);
+}
+.community .kpi:not(.minor) small:first-child svg {
+  height: 19px;
+  width: 19px;
+}
+.community .mobile-tabs button {
+  gap: 2px;
+  padding: 3px 1px 5px;
+}
+.mobile-tabs button > span {
+  display: grid;
+  place-items: center;
+  padding: 5px 15px;
+  border-radius: 18px;
+}
+.mobile-tabs button.current > span {
+  background: #e7f1ff;
+}
+.mobile-tabs button > span svg.lucide {
+  width: 21px;
+  height: 21px;
+}
+.community .period [aria-pressed="true"] {
+  border-radius: 7px;
+}
+@media (hover: hover) {
+  .community .quick button:hover > span {
+    transform: translateY(-2px);
+  }
+  .community .quick button:hover {
+    border-color: var(--icon-top);
+    background: white;
+    box-shadow: 0 4px 13px #1424400c;
+  }
+}
+@media (max-width: 1279px) {
+  .quick button > svg.shallow {
+    display: none;
+  }
+  .community .quick button {
+    font-size: 13px;
+    padding: 12px 10px;
+    gap: 8px;
+  }
+  .quick button > span {
+    width: 40px;
+    height: 40px;
+    border-radius: 13px;
+  }
+}
+@media (max-width: 1023px) {
+  .community .action-head {
+    margin: 2px 1px 14px;
+  }
+  .community .action-head h1 {
+    font-size: 18px;
+  }
+  .community .quick {
+    padding: 17px 8px 14px;
+    gap: 2px;
+    margin-bottom: 20px;
+    background: white;
+    border-radius: 18px;
+    border: 1px solid var(--line);
+    box-shadow: 0 2px 6px #29456806;
+  }
+  .community .quick button {
+    flex-direction: column;
+    gap: 10px;
+    font-size: 12px;
+    justify-content: center;
+    background: transparent;
+    box-shadow: none;
+    border: 0;
+    padding: 0;
+    letter-spacing: -0.01em;
+  }
+  .quick button > span {
+    height: 48px;
+    width: 48px;
+    border-radius: 16px;
+  }
+  .community .dayline h2 {
+    font-size: 17px;
+  }
+  .community
+    button:not(.switch, .kpi, .link, .mobile-tabs button, .period button),
+  .community .btn {
+    min-height: 40px;
+  }
+  .community .top-group {
+    min-height: 40px;
+  }
+  .community header .me-button {
+    min-width: 36px;
+    min-height: 36px !important;
+  }
+  .community .top-group .frost {
+    width: 32px;
+    height: 32px;
+  }
+}
+@media (max-width: 430px) {
+  .community .quick button {
+    font-size: 11px;
+  }
+  .quick button > span {
+    height: 44px;
+    width: 44px;
+    border-radius: 14px;
+  }
+}
+@media (max-width: 365px) {
+  .community .quick {
+    padding: 14px 2px;
+  }
+  .community .quick button {
+    font-size: 10px;
+  }
+  .quick button > span {
+    height: 40px;
+    width: 40px;
+    border-radius: 13px;
+  }
+  .quick button > span svg.lucide {
+    width: 23px;
+    height: 23px;
+  }
+}

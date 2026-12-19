@@ -146,6 +146,7 @@ async def test_startup_registers_commands(monkeypatch):
 
     bot = AsyncMock()
     monkeypatch.setattr(main, "router", Router())
+    monkeypatch.setattr(config, "PANEL", "https://panel.example.org")
 
     async def poll(*args, **kwargs):
         raise asyncio.CancelledError()
@@ -153,6 +154,9 @@ async def test_startup_registers_commands(monkeypatch):
     monkeypatch.setattr(main.Dispatcher, "start_polling", poll)
     with pytest.raises(asyncio.CancelledError):
         await main.poll(bot)
+    button = bot.set_chat_menu_button.await_args.kwargs["menu_button"]
+    assert button.web_app.url == config.PANEL + "/app"
+    assert button.text == "Open Yuki"
     registered = bot.set_my_commands.await_args.args[0]
     assert {x.command for x in registered} == set(commands.COMMANDS)
     bot.set_my_short_description.assert_awaited_once()

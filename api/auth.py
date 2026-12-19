@@ -1,4 +1,9 @@
 import hashlib
+import json
+from urllib.parse import parse_qsl
+
+from aiogram.utils.web_app import check_webapp_signature
+from pydantic import BaseModel, Field
 import hmac
 import time
 from dataclasses import dataclass
@@ -56,8 +61,14 @@ class User:
 
 async def session(request: Request):
     try:
+        header = request.headers.get("authorization")
+        token = (
+            header.removeprefix("Bearer ")
+            if header
+            else request.cookies.get("session", "")
+        )
         d = jwt.decode(
-            request.cookies.get("session", ""),
+            token,
             config.SECRET,
             algorithms=["HS256"],
             options={"require": ["exp", "sub", "jti", "name"]},
@@ -102,15 +113,7 @@ async def username():
 async def login(data: dict, response: Response):
     if not verify(data, config.TOKEN):
         raise HTTPException(401, "Invalid or expired Telegram login.")
-    exp = t.after(43200)
-    sid = db.uid()
-    u = int(data["id"])
-    await db.put("panel_sessions", id=sid, user_id=u, expires_at=exp.isoformat())
-    token = jwt.encode(
-        dict(sub=str(u), name=str(data["first_name"])[:100], exp=exp, jti=sid),
-        config.SECRET,
-        algorithm="HS256",
-    )
+    token = await issue_session(data)
     response.set_cookie(
         "session",
         token,
@@ -121,6 +124,63 @@ async def login(data: dict, response: Response):
         path="/",
     )
     return {"ok": True}
+
+
+class Launch(BaseModel):
+    init_data: str = Field(min_length=1, max_length=16384)
+
+
+def telegram_user(raw, token, at=None):
+    try:
+        pairs = parse_qsl(
+            raw, strict_parsing=True, keep_blank_values=True, max_num_fields=32
+        )
+        data = dict(pairs)
+        if (
+            not token
+            or len(pairs) != len(data)
+            or any(not k.isidentifier() or not v or "\n" in v for k, v in pairs)
+            or not check_webapp_signature(token, raw)
+            or not -30
+            <= (at if at is not None else time.time()) - int(data["auth_date"])
+            <= 300
+        ):
+            return None
+        user = json.loads(data["user"])
+        if (
+            not isinstance(user, dict)
+            or type(user.get("id")) is not int
+            or not 0 < user["id"] < 2**53
+            or not isinstance(user.get("first_name"), str)
+            or not user["first_name"].strip()
+            or user.get("is_bot")
+        ):
+            return None
+        return user
+    except (ValueError, TypeError, KeyError, RecursionError):
+        return None
+
+
+@router.post("/auth/mini")
+async def mini_login(launch: Launch):
+    user = telegram_user(launch.init_data, config.TOKEN)
+    if not user:
+        raise HTTPException(401, "Close this window and open Yuki again from Telegram.")
+    # Telegram Web can block third-party cookies. Keep this token in memory only.
+    return {"token": await issue_session(user)}
+
+
+async def issue_session(data):
+    exp = t.after(43200)
+    sid = db.uid()
+    u = int(data["id"])
+    await db.put("panel_sessions", id=sid, user_id=u, expires_at=exp.isoformat())
+    token = jwt.encode(
+        dict(sub=str(u), name=str(data["first_name"])[:100], exp=exp, jti=sid),
+        config.SECRET,
+        algorithm="HS256",
+    )
+    return token
 
 
 @router.post("/auth/logout")

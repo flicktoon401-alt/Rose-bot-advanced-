@@ -2,8 +2,7 @@
 
 from html import escape
 
-from .. import config
-from ..keyboards import keys
+from ..keyboards import keys, mini_app
 
 # A short description for Telegram's command picker and a copyable usage example.
 # Keep group actions as code in messages so tapping an example cannot run it.
@@ -13,7 +12,7 @@ TOPICS = {
         "help": ("Browse commands and examples by topic", "warn"),
         "setup": ("Set up Yuki in a group", ""),
         "panel": ("Choose a group and manage its settings", ""),
-        "dashboard": ("Open the web dashboard", ""),
+        "dashboard": ("Open Yuki inside Telegram", ""),
         "commands": ("Open the command guide", ""),
         "id": ("Show your Telegram ID and, in a group, its chat ID", ""),
         "connect": ("Select a group to manage in private", "-1001234567890"),
@@ -176,13 +175,14 @@ def welcome(first, username):
         "<b>Quick commands</b>\n"
         "/setup — Check the permissions Yuki needs\n"
         "/help — Browse commands with examples\n"
-        "/dashboard — View activity and moderation logs\n"
+        "/dashboard — Open your Mini App inside Telegram\n"
         "/id — Find your Telegram ID"
     )
     return text, keys(
         [("＋ Add Yuki to a Group", add_link(username))],
         [("My Groups", "guide:groups"), ("Command Guide", "guide:help")],
-        [("Setup Guide", "guide:setup"), ("Web Dashboard", config.PANEL)],
+        [("Setup Guide", "guide:setup")],
+        [("❄️ Open Yuki Mini App", mini_app())],
     )
 
 
@@ -263,8 +263,8 @@ NAVIGATION = {"start", "help", "commands", "setup", "panel", "dashboard", "conne
 
 def dashboard():
     return (
-        "<b>Yuki’s web dashboard</b>\n\nSign in with the Telegram account you use to administer your groups. Select a group to review member activity, moderation logs and protection settings.",
-        keys([("Open Dashboard", config.PANEL)], [("Main Menu", "guide:home")]),
+        "<b>Yuki Mini App</b>\n\nOpen your dashboard here in Telegram. Check your messages, level and XP. Group admins can also review activity and manage protection.",
+        keys([("Open Dashboard", mini_app())], [("Main Menu", "guide:home")]),
     )
 
 

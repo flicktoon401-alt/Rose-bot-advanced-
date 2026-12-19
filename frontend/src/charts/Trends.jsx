@@ -61,10 +61,17 @@ export function Spark({ data, field, color }) {
     </div>
   );
 }
-export function Trend({ data, field, title, color = colors[0], bars = false }) {
+export function Trend({
+  data,
+  field,
+  title,
+  color = colors[0],
+  bars = false,
+  aside,
+}) {
   const Chart = bars ? BarChart : AreaChart;
   return (
-    <Box title={title} aside={<small>Last 30 days</small>}>
+    <Box title={title} aside={aside ?? <small>Last 30 days</small>}>
       <div className="chart">
         <Frame>
           <Chart
