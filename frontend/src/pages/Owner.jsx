@@ -852,7 +852,14 @@ function Payments() {
             </p>
             {Object.entries(labels).map(([k, name]) => (
               <div className="line" key={k}>
-                {name}
+                <div>
+                  {name}
+                  {!!d.setup_issues?.[k]?.length && (
+                    <small className="block break-all">
+                      Check Render · {d.setup_issues[k].join(", ")}
+                    </small>
+                  )}
+                </div>
                 <Status
                   ok={!!d.configured[k]}
                   yes={k === "stars" ? "Mini App" : "Configured"}

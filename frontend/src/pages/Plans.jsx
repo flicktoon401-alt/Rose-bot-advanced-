@@ -1,5 +1,7 @@
 import React, { useState } from "react";
 import {
+  ExternalLink,
+  Link2,
   Archive,
   Trash2,
   ArrowDown,
@@ -191,7 +193,8 @@ function PlanForm({ item, configured, ready, save, close, busy }) {
           <h2>One-time prices</h2>
           <p>
             Use whole Stars and standard currency amounts, such as 99.00 INR.
-            Leave a price blank to turn that method off.
+            Stars are optional and only used in Telegram. Set INR for UPI or
+            USDT for Binance Pay on the website.
           </p>
         </div>
         <div className="plan-two">
@@ -274,6 +277,15 @@ function Manager({ data }) {
   const visible = plans.filter(
     (p) => (p.state === "archived") === (tab === "archive"),
   );
+  async function copyStore(id) {
+    const link = location.origin + "/pro" + (id ? "?plan=" + id : "");
+    try {
+      await navigator.clipboard.writeText(link);
+      notify("Shop link copied");
+    } catch {
+      window.prompt("Copy this web address", link);
+    }
+  }
   async function publish(next) {
     if (busy) return;
     wait(true);
@@ -365,9 +377,24 @@ function Manager({ data }) {
           </div>
           <small>
             {plans.some((p) => p.state === "active")
-              ? "Only active plans are public. Set a Stars price for purchases inside Telegram."
+              ? "For web-only sales, leave Stars blank. Set INR for UPI and USDT for Binance Pay."
               : "No published plans. Edit a draft, add a price and choose Active."}
           </small>
+          <div className="shop-actions">
+            <a
+              className="btn"
+              href="/pro"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <ExternalLink />
+              View web shop
+            </a>
+            <button onClick={() => copyStore()}>
+              <Link2 />
+              Copy shop link
+            </button>
+          </div>
         </div>
       )}
       {!data.ready && (
@@ -452,15 +479,55 @@ function Manager({ data }) {
               {p.csv ? " · CSV exports" : ""}
             </div>
             <Prices plan={p} />
-            {p.state === "active" && data.channels?.[p.id] && (
-              <small className="block mt-3">
-                {!data.ready
-                  ? "Checkout paused · billing setup needed"
-                  : "Mini App · " +
-                    (data.channels[p.id].mini ? "Ready" : "Add Stars price") +
-                    "  /  Web · " +
-                    (data.channels[p.id].web ? "Ready" : "Check prices & keys")}
-              </small>
+            {p.state === "active" && (
+              <div className="channel-check">
+                {gateways
+                  .filter(([id]) => p.prices[id])
+                  .map(([id, label, , Icon]) => {
+                    const available = data.ready && data.configured[id];
+                    return (
+                      <div key={id} className={available ? "connected" : ""}>
+                        <Icon />
+                        <span>{label}</span>
+                        <b>
+                          {!data.ready
+                            ? "Billing setup needed"
+                            : !data.configured[id]
+                              ? "Setup needed"
+                              : id === "stars"
+                                ? "Mini App"
+                                : "Website"}
+                        </b>
+                        {!data.configured[id] && (
+                          <small>
+                            Check Render ·{" "}
+                            {data.setup_issues?.[id]?.join(", ") ||
+                              "Merchant credentials"}
+                          </small>
+                        )}
+                      </div>
+                    );
+                  })}
+                {Object.keys(p.prices).some(
+                  (k) => k !== "stars" && p.prices[k],
+                ) && (
+                  <div className="shop-actions">
+                    <a
+                      className="btn"
+                      href={"/pro?plan=" + p.id}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      <ExternalLink />
+                      Preview checkout
+                    </a>
+                    <button onClick={() => copyStore(p.id)}>
+                      <Link2 />
+                      Copy link
+                    </button>
+                  </div>
+                )}
+              </div>
             )}
             <div className="plan-tools">
               <button onClick={() => set(p)}>

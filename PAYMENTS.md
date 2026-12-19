@@ -6,8 +6,18 @@
 2. Open `/owner#plans` in a web browser. Sign in with the Telegram account matching `OWNER_ID`. You can save drafts before applying the billing SQL. The owner can preview Pro reports without paying.
 3. Add the desired merchant credentials under Render → Environment and redeploy once. Keep secrets out of Git. Check the setup indicators at `/owner#payments`. They check for settings only. Confirm merchant eligibility, currency support, fees and minimum amounts directly with the provider.
 4. Edit the draft or choose **New plan**. Enter a unique name, description, duration (1–3,650 days) and report history (8–365 days). Choose whether to include CSV exports and group reports. Only admins of a group can view its reports.
-5. Enter a price for each method you want to offer. Enter INR in rupees, such as `99.50` for ₹99.50. Enter USDT and USD separately with up to two decimal places. Stars must be whole numbers. Leave a method blank to disable it. Choose **Active → Save and activate** to publish. Only configured methods appear at checkout.
+5. Enter a price for each method you want to offer. Enter INR in rupees, such as `99.50` for ₹99.50. Enter USDT and USD separately with up to two decimal places. Stars must be whole numbers. Leave a method blank to disable it. Choose **Active → Save and activate** to publish. Web prices appear in the public shop. If the merchant setup is incomplete the corresponding method is marked unavailable.
 6. Test with a separate Telegram account and provider test mode where available. Check both the provider dashboard and `/owner#payments`. Access should start only after confirmation. Never grant access from screenshots, redirects or client callbacks.
+
+## Web shop and Telegram
+
+For a web-only pass, set an INR price for UPI and a USDT price for Binance Pay. Leave Stars blank. Open **Preview checkout** in Super Admin to check the methods. **Copy link** copies a direct URL for the selected plan. Use **Copy shop link** for the entire catalog. The owner can preview checkout without creating an order.
+
+On the independent website at `/pro`, anyone can tap a published plan and see its web payment methods. After selecting a method, sign in with Telegram, review the amount, then continue to generate a payment request. Reopening a plan link never creates an order automatically. Login, an active plan, current pricing, gateway configuration and eligibility are checked server-side. No session, order, merchant credentials or buyer information is exposed by the public catalog.
+
+Telegram requires [Stars for digital purchases](https://core.telegram.org/bots/payments-stars) inside the bot and Mini App. A web-only plan provides a benefits preview there. There is no automatic conversion to Stars. The welcome keyboard and default command picker omit commercial shortcuts. Existing Telegram messages retain their original keyboards.
+
+For provider details see [Razorpay single-use QR codes](https://razorpay.com/docs/api/qr-codes/create/), [QR payment verification](https://razorpay.com/docs/api/qr-codes/fetch-payments/) and [Binance API index](https://developers.binance.com/en/docs/llms.txt).
 
 ## Managing plans
 

@@ -148,7 +148,6 @@ async def owner_panel():
             [("Open Super Admin Panel", url)],
             [("Groups", url + "#groups"), ("User Directory", url + "#users")],
             [("Audit Log", url + "#audit"), ("System Health", url + "#system")],
-            [("Plans", url + "#plans"), ("Feature locks", url + "#features")],
             [("Global Broadcast", url + "#broadcast")],
             [("Manage in Telegram", "guide:groups"), ("Main Menu", "guide:home")],
         ),

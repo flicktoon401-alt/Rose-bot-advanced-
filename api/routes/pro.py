@@ -124,38 +124,53 @@ async def summary(user: User = Depends(session)):
         if ready
         else []
     )
+    return dict(
+        **await offers_for(user.mini, ready),
+        alias=alias(user.id),
+        active=bool(active),
+        terms=active,
+        until=until,
+        orders=[exposed(o) for o in orders if (o["provider"] == "stars") == user.mini],
+    )
+
+
+async def offers_for(mini, ready):
     catalog, policy = await asyncio.gather(plans.current(), premium.read())
     available = []
     for item in catalog.plans:
-        if item.state == "active":
-            offers = item.offers(user.mini)
-            # Show the published catalog even when this channel cannot take payments.
-            available.append(
-                {
-                    **item.terms(),
-                    "offers": offers,
-                    "listed": {
-                        k: (n, plans.CURRENCIES[k])
-                        for k, n in item.prices.model_dump().items()
-                        if n and (k == "stars") == user.mini
-                    },
-                }
-            )
+        if item.state != "active":
+            continue
+        listed = {
+            k: (n, plans.CURRENCIES[k])
+            for k, n in item.prices.model_dump().items()
+            if n and (k == "stars") == mini
+        }
+        # Show web-only plans as a benefits preview in Telegram, never advertise external providers there.
+        if not listed and not mini:
+            continue
+        available.append(
+            {
+                **item.terms(),
+                "offers": item.offers(mini) if ready else {},
+                "listed": listed,
+            }
+        )
     return dict(
-        alias=alias(user.id),
         ready=ready,
+        plans=available,
+        revision=catalog.revision,
         premium_tools=[
             premium.FEATURES[k]["label"]
             for k in sorted(policy[1])
             if k in premium.FEATURES
         ],
-        active=bool(active),
-        terms=active,
-        until=until,
-        revision=catalog.revision,
-        plans=available,
-        orders=[exposed(o) for o in orders if (o["provider"] == "stars") == user.mini],
     )
+
+
+@router.get("/store")
+async def web_store():
+    """Published web prices only. Orders and account details require a session."""
+    return await offers_for(False, await plans.orders_available())
 
 
 class Purchase(BaseModel):
@@ -288,6 +303,7 @@ async def plan_editor(user: User = Depends(owner)):
         **catalog.model_dump(),
         ready=ready,
         configured=billing.configured(),
+        setup_issues=billing.setup_issues(),
         channels={
             p.id: dict(mini=bool(p.offers(True)), web=bool(p.offers(False)))
             for p in catalog.plans
@@ -328,7 +344,12 @@ async def payments(page: int = Query(0, ge=0, le=100000), user: User = Depends(o
         row.pop("checkout", None)
         if row["state"] == "pending" and billing.stamp(row["expires_at"]) <= db.now():
             row["state"] = "expired"
-    return dict(ready=ready, configured=billing.configured(), orders=rows)
+    return dict(
+        ready=ready,
+        configured=billing.configured(),
+        setup_issues=billing.setup_issues(),
+        orders=rows,
+    )
 
 
 class FeaturePolicy(BaseModel):

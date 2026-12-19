@@ -1,0 +1,587 @@
+.shop-public {
+  padding: 0 5% 50px;
+  background: #f5f7fc;
+}
+.shop-wrap,
+.pro-content {
+  max-width: 1020px;
+  margin: auto;
+}
+.shop-top,
+.shop-top a,
+.pass-brand,
+.pass-banner a,
+.store-heading,
+.tier-head,
+.tier-benefits > span,
+.tier-action,
+.shop-wrap footer,
+.sheet-title,
+.chosen-plan,
+.pay-choice,
+.checkout-total,
+.pay-next,
+.security-line,
+.channel-check > div,
+.method-info,
+.shop-actions {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.shop-top,
+.sheet-title,
+.store-heading,
+.checkout-total,
+.tier-action {
+  justify-content: space-between;
+}
+.shop-top {
+  min-height: 78px;
+}
+.shop-top a {
+  font-weight: 650;
+  font-size: 14px;
+  gap: 4px;
+}
+.shop-wrap footer,
+.security-line {
+  justify-content: center;
+  color: var(--muted);
+  margin: 26px 0;
+  font-size: 12px;
+}
+.store {
+  display: grid;
+  gap: 17px;
+}
+.pass-banner {
+  padding: 30px 34px;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 23px;
+  color: #fff;
+  background:
+    radial-gradient(ellipse at 80% 180%, #9c88fa 0%, transparent 47%),
+    linear-gradient(107deg, #121e4a, #293d92 66%, #5752cb);
+}
+.pass-banner .pass-brand {
+  font-size: 11px;
+  font-weight: 750;
+  letter-spacing: 0.15em;
+  gap: 7px;
+  color: #dee5ff;
+  margin-bottom: 16px;
+}
+.pass-brand svg.lucide {
+  color: #ffe0a0;
+  fill: #ffd99622;
+  width: 20px;
+  height: 20px;
+}
+.pass-banner h1 {
+  font-size: clamp(26px, 3vw, 35px);
+  letter-spacing: -0.045em;
+  font-weight: 700;
+}
+.pass-banner p {
+  color: #e2eaff;
+  margin: 9px 0 0;
+  max-width: 76%;
+  font-size: 14px;
+}
+.pass-banner a {
+  font-size: 13px;
+  font-weight: 650;
+  display: inline-flex;
+  color: #fff;
+  margin-top: 13px;
+}
+.contours {
+  position: absolute;
+  right: -55px;
+  top: 56%;
+  width: 38%;
+  height: 220px;
+  z-index: -1;
+  transform: rotate(-32deg);
+  pointer-events: none;
+}
+.contours i {
+  position: absolute;
+  inset: 0;
+  border: 1.2px solid #c4edff60;
+  border-radius: 36% 62% 46% 32%;
+  transform: translateY(calc(var(--n) * -6px)) rotate(calc(var(--n) * 5deg));
+}
+.store-heading {
+  margin-top: 6px;
+}
+.store .store-heading h2 {
+  font-size: 18px;
+  font-weight: 690;
+}
+.store-heading > span {
+  color: var(--muted);
+  font-size: 13px;
+}
+.membership-list {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 293px), 1fr));
+}
+.membership-list:empty {
+  display: none;
+}
+button.membership {
+  --hue: #3455c9;
+  --tint: #e9efff;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  white-space: normal;
+  padding: 22px 21px 17px;
+  text-align: left;
+  min-width: 0;
+  gap: 0;
+  color: var(--ink);
+  background: white;
+  border: 1px solid #dde4f0;
+  box-shadow: 0 3px 7px #283a6607;
+  border-radius: 19px;
+  overflow-wrap: anywhere;
+}
+button.membership.shade-1 {
+  --hue: #7340c7;
+  --tint: #f2eaff;
+}
+button.membership.shade-2 {
+  --hue: #007565;
+  --tint: #ddf8f1;
+}
+button.membership:hover,
+button.membership:focus-visible {
+  border-color: var(--hue);
+  box-shadow: 0 5px 16px #111d4210;
+}
+.tier-head {
+  gap: 13px;
+}
+.tier-glyph,
+.method-icon,
+.chosen-plan > span {
+  display: grid;
+  place-items: center;
+  width: 45px;
+  height: 45px;
+  border-radius: 14px;
+  background: var(--tint);
+  color: var(--hue);
+  flex: none;
+}
+.tier-glyph svg.lucide,
+.method-icon svg.lucide,
+.chosen-plan svg.lucide {
+  width: 23px;
+  height: 23px;
+  stroke-width: 1.9;
+}
+.tier-title {
+  min-width: 0;
+  flex: 1;
+}
+.tier-title b {
+  display: block;
+  font-size: 19px;
+  letter-spacing: -0.025em;
+  line-height: 1.25;
+}
+.tier-title small,
+.method-name small,
+.chosen-plan small {
+  display: block;
+  font-weight: 500;
+  margin-top: 3px;
+}
+.tier-head > svg {
+  color: var(--muted);
+}
+.tier-description {
+  margin-top: 14px;
+  color: var(--text);
+  font-weight: 450;
+  line-height: 1.55;
+}
+.tier-benefits {
+  display: grid;
+  gap: 10px;
+  margin: 18px 0;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text);
+}
+.tier-benefits svg {
+  color: var(--hue);
+}
+.tier-prices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-top: auto;
+  padding-bottom: 16px;
+}
+.tier-prices:empty {
+  padding: 0;
+}
+.tier-prices > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  padding: 7px 10px;
+  background: #f4f6fb;
+  border-radius: 9px;
+  font-size: 12px;
+}
+.tier-prices b {
+  color: var(--ink);
+  font-size: 14px;
+}
+.tier-action {
+  border-top: 1px solid var(--line);
+  padding: 16px 0 0;
+  font-weight: 680;
+  font-size: 14px;
+  color: var(--hue);
+}
+.tier-action svg {
+  transition: transform 0.22s;
+}
+.membership:hover .tier-action svg {
+  transform: translateX(4px);
+}
+.empty-shop {
+  padding: 40px 20px;
+  background: white;
+  border: 1px solid var(--line);
+  text-align: center;
+  border-radius: 18px;
+}
+.empty-shop svg.lucide {
+  width: 34px;
+  height: 34px;
+  margin: 0 auto 14px;
+  color: #6471c2;
+}
+.method-veil {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 14px;
+  z-index: 50;
+  background: #10193265;
+  backdrop-filter: blur(4px);
+}
+.method-sheet {
+  box-sizing: border-box;
+  width: min(100%, 462px);
+  max-height: 93vh;
+  max-height: 93dvh;
+  overflow: auto;
+  overscroll-behavior: contain;
+  outline: 0;
+  background: #fff;
+  border-radius: 24px;
+  padding: 25px;
+  box-shadow: 0 16px 55px #19234824;
+  animation: appear 0.2s ease;
+}
+.method-sheet .sheet-title h2 {
+  font-size: 21px;
+  letter-spacing: -0.035em;
+}
+.sheet-title button {
+  background: #f0f3fa;
+  padding: 8px;
+  border: none;
+  border-radius: 50%;
+  width: 39px;
+  height: 39px;
+}
+.chosen-plan {
+  padding: 15px;
+  background: #f4f6fc;
+  border-radius: 14px;
+  margin: 19px 0;
+  overflow-wrap: anywhere;
+}
+.chosen-plan > span {
+  background: #24347d;
+  color: #ffe8a9;
+}
+.chosen-plan b {
+  font-size: 16px;
+}
+.method-options {
+  display: grid;
+  gap: 11px;
+}
+button.pay-choice {
+  white-space: normal;
+  text-align: left;
+  width: 100%;
+  padding: 15px 12px;
+  gap: 11px;
+  min-height: 73px;
+  border-radius: 15px;
+  color: var(--ink);
+  border-color: #dce2ec;
+}
+.pay-choice[aria-pressed="true"] {
+  border-color: #405bd8;
+  box-shadow: inset 0 0 0 0.5px #405bd8;
+  background: #f6f8ff;
+}
+.pay-choice:disabled {
+  opacity: 0.68;
+}
+.pay-choice i {
+  border: 1.5px solid var(--border);
+  border-radius: 50%;
+  width: 19px;
+  height: 19px;
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+.pay-choice[aria-pressed="true"] i {
+  background: #3453d6;
+  color: white;
+  border-color: transparent;
+}
+.pay-choice i svg.lucide {
+  width: 14px;
+  height: 14px;
+  stroke-width: 3;
+}
+.pay-choice strong {
+  font-size: 14px;
+  text-align: right;
+  max-width: 40%;
+  overflow-wrap: anywhere;
+}
+.method-name {
+  flex: 1;
+  min-width: 0;
+}
+.method-name b {
+  font-size: 15px;
+  letter-spacing: -0.015em;
+}
+.method-name small {
+  font-size: 11px;
+}
+.method-icon {
+  background: #e4f1ff;
+  color: #115eae;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+}
+.binance .method-icon,
+.stars .method-icon {
+  background: #fff2c2;
+  color: #885000;
+}
+.nowpayments .method-icon {
+  color: #5e3db8;
+  background: #eae5ff;
+}
+.method-info,
+.inline-issue {
+  background: #eff3ff;
+  border-radius: 12px;
+  color: #344b79;
+  padding: 13px 15px;
+  line-height: 1.55;
+  font-size: 13px;
+  margin: 17px 0 0;
+}
+.inline-issue {
+  background: #fff3ed;
+  color: #932c12;
+}
+.method-hint {
+  display: block;
+  margin-top: 12px;
+}
+.checkout-login {
+  text-align: center;
+  margin-top: 19px;
+}
+.checkout-login > small {
+  display: block;
+  margin-bottom: 12px;
+}
+.checkout-login iframe {
+  max-width: 100%;
+}
+.checkout-total {
+  margin: 20px 0 12px;
+}
+.checkout-total b {
+  font-size: 18px;
+}
+.pay-next {
+  margin-top: 17px;
+  width: 100%;
+  min-height: 50px;
+  white-space: normal;
+  background: #2945bb;
+  color: #fff;
+  font-weight: 650;
+  border: none;
+  border-radius: 13px;
+  font-size: 15px;
+}
+.pay-next:hover {
+  background: #2237a0;
+}
+.security-line {
+  margin: 15px auto 0;
+}
+.channel-check {
+  margin-top: 15px;
+  display: grid;
+  gap: 6px;
+}
+.channel-check > div:not(.shop-actions) {
+  padding: 10px;
+  background: #fcf5e7;
+  border-radius: 12px;
+  font-size: 13px;
+  flex-wrap: wrap;
+}
+.channel-check > div.connected {
+  background: #eff9f6;
+}
+.channel-check b {
+  margin-left: auto;
+  color: #97600d;
+  font-size: 12px;
+}
+.channel-check .connected b {
+  color: #087358;
+}
+.channel-check small {
+  width: 100%;
+  overflow-wrap: anywhere;
+}
+.shop-actions {
+  flex-wrap: wrap;
+  margin-top: 8px;
+  grid-column: 1/-1;
+}
+.shop-actions .btn {
+  color: var(--accent);
+  background: var(--tint);
+  border: 0;
+}
+@media (min-width: 780px) {
+  .membership:only-child .tier-benefits {
+    grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+    margin: 24px 0;
+  }
+  .membership:only-child .tier-prices > span {
+    font-size: 13px;
+  }
+  .membership:only-child .tier-prices b {
+    font-size: 17px;
+  }
+}
+@media (max-width: 610px) {
+  .shop-public {
+    padding: 0 15px 36px;
+  }
+  .shop-top {
+    min-height: 66px;
+  }
+  .pass-banner {
+    padding: 22px 20px;
+  }
+  .pass-banner p {
+    font-size: 13px;
+    max-width: 85%;
+  }
+  .contours {
+    right: -61px;
+    top: 75%;
+    height: 128px;
+  }
+  .store {
+    gap: 14px;
+  }
+  .store .store-heading h2 {
+    font-size: 16px;
+  }
+  button.membership {
+    padding: 18px;
+  }
+  .method-veil {
+    place-items: end center;
+    padding: 0;
+  }
+  .method-sheet {
+    width: 100%;
+    padding: 20px 17px calc(22px + env(safe-area-inset-bottom));
+    border-radius: 23px 23px 0 0;
+    max-height: 96dvh;
+  }
+  .method-sheet:before {
+    content: "";
+    margin: -8px auto 15px;
+    display: block;
+    background: #dfe3ee;
+    border-radius: 4px;
+    width: 43px;
+    height: 4px;
+  }
+  button.pay-choice {
+    padding: 14px 11px;
+    gap: 9px;
+  }
+  .chosen-plan {
+    margin: 15px 0;
+  }
+  .method-name b {
+    font-size: 14px;
+  }
+  .method-name small {
+    font-size: 11px;
+  }
+}
+@media (max-width: 360px) {
+  .method-icon {
+    width: 31px;
+    height: 34px;
+  }
+  .method-icon svg.lucide {
+    width: 19px;
+    height: 19px;
+  }
+  .pay-choice:not(:disabled) .method-name small {
+    display: none;
+  }
+  .method-name {
+    overflow-wrap: anywhere;
+  }
+  .pay-choice strong {
+    font-size: 12px;
+  }
+  .method-sheet {
+    padding-inline: 12px;
+  }
+}

@@ -63,6 +63,7 @@ async def test_start(session):
         "/" + x in welcome.text for x in ["help", "panel", "setup", "dashboard", "id"]
     )
     links = buttons(welcome)
+    assert not any("Pro" in b.text or "Donate" in b.text for b in links)
     assert links[0].url.startswith("https://t.me/YukiTestBot?startgroup=")
     assert links[-1].web_app.url == config.PANEL + "/app" and links[-1].url is None
     assert {b.callback_data for b in links if b.callback_data} == {
@@ -216,3 +217,12 @@ async def test_mini_entry_points(session):
         b.web_app
         for b in guide.private_link("dashboard", "YukiTestBot")[1].inline_keyboard[0]
     )
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("name", ["premium", "donate"])
+async def test_store_deep_links_are_opt_in(session, name):
+    bot, calls = session
+    assert name not in guide.DESCRIPTIONS
+    await message(incoming(bot, "/start " + name))
+    assert buttons(calls[-1])[0].web_app.url == config.PANEL + "/app?page=" + name

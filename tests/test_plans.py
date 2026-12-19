@@ -168,8 +168,80 @@ async def test_active_catalog_visible_to_owners_and_unconfigured_channels(monkey
         pro, "access", AsyncMock(return_value=(False, None, plans.LEGACY))
     )
     data = await pro.summary(User(1, "Ana", "x"))
-    assert data["active"] and data["plans"][0]["name"] == "Yuki Pro"
-    assert not data["ready"] and data["plans"][0]["offers"] == {}
+    assert data["active"] and not data["ready"] and data["plans"] == []
     data = await pro.summary(User(1, "Ana", "x", mini=True))
     assert data["plans"][0]["listed"] == {"stars": (25, "XTR")}
     assert data["premium_tools"] == ["AI moderation settings"]
+
+
+@pytest.mark.asyncio
+async def test_no_stars_web_store_and_order_validation(monkeypatch):
+    from bot import premium
+
+    plan = product(prices={"razorpay": 19900, "binance": 240})
+    private = product(id=db.uid(), state="draft", name="Internal")
+    catalog = plans.Catalog(revision="v1", plans=[plan, private])
+    monkeypatch.setattr(plans, "current", AsyncMock(return_value=catalog))
+    monkeypatch.setattr(premium, "read", AsyncMock(return_value=("x", {"ai"})))
+    monkeypatch.setattr(plans, "orders_available", AsyncMock(return_value=True))
+    monkeypatch.setattr(
+        billing,
+        "configured",
+        lambda: dict(razorpay=True, binance=True, stars=True, nowpayments=False),
+    )
+    shop = await pro.web_store()
+    assert set(shop) == {"plans", "ready", "revision", "premium_tools"}
+    assert len(shop["plans"]) == 1
+    assert shop["plans"][0]["offers"] == dict(
+        razorpay=(19900, "INR"), binance=(240, "USDT")
+    )
+    assert (await pro.offers_for(True, True))["plans"][0]["listed"] == {}
+    monkeypatch.setattr(pro, "access", AsyncMock(return_value=(True, None, None)))
+    buyer = User(5, "Mina", "x")
+    for provider, (amount, currency) in shop["plans"][0]["offers"].items():
+        order = dict(
+            id=db.uid(),
+            provider=provider,
+            amount=amount,
+            currency=currency,
+            state="pending",
+            created_at=db.now().isoformat(),
+            expires_at=(db.now() + timedelta(minutes=15)).isoformat(),
+            checkout={"terms": plan.terms()},
+        )
+        monkeypatch.setattr(billing, "create", AsyncMock(return_value=order))
+        payload = pro.Purchase(
+            plan_id=plan.id,
+            revision="v1",
+            provider=provider,
+            amount=amount,
+            currency=currency,
+        )
+        with pytest.raises(HTTPException) as denied:
+            await pro.purchase(payload, User(5, "Mina", "x", mini=True))
+        assert denied.value.status_code == 409
+        assert (await pro.purchase(payload, buyer))["amount"] == amount
+        billing.create.assert_awaited_once_with(
+            5, provider, (amount, currency), plan.terms()
+        )
+    monkeypatch.setattr(
+        billing, "configured", lambda: dict(razorpay=True, binance=False)
+    )
+    entry = (await pro.web_store())["plans"][0]
+    assert "binance" in entry["listed"] and set(entry["offers"]) == {"razorpay"}
+
+
+def test_relay_validation(monkeypatch):
+    monkeypatch.setenv(
+        "BINANCE_API_BASE", "https://merchant.example/sapi/v1/pay/transactions/"
+    )
+    assert billing.relay_origin() == "https://merchant.example"
+    for raw in [
+        "http://merchant.example",
+        "https://a:b@merchant.example",
+        "https://merchant.example/api/relay",
+        "https://merchant.example?wrong=value",
+    ]:
+        monkeypatch.setenv("BINANCE_API_BASE", raw)
+        assert not billing.relay_origin()
+        assert "BINANCE_API_BASE" in str(billing.setup_issues()["binance"])

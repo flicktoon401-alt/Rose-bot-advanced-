@@ -284,15 +284,7 @@ async def errors(event: ErrorEvent):
         if q:
             await q.answer(msg, show_alert=True)
         elif m:
-            if isinstance(e, premium.Locked):
-                target = (
-                    mini_app(page="premium")
-                    if m.chat.type == "private"
-                    else f"https://t.me/{(await t.bot.me()).username}?start=premium"
-                )
-                await m.answer(msg, reply_markup=keys([("View Yuki Pro", target)]))
-            else:
-                await m.answer(msg)
+            await m.answer(msg)
         elif event.update.chat_member:
             await t.notify(event.update.chat_member.chat.id, msg)
         elif isinstance(e, (ValueError, PermissionError, t.TelegramBadRequest)):

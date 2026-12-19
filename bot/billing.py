@@ -24,18 +24,55 @@ class CheckoutError(Exception):
     pass
 
 
+def relay_origin():
+    raw = ENV("BINANCE_API_BASE", "").strip().rstrip("/")
+    if raw.endswith("/sapi/v1/pay/transactions"):
+        raw = raw.removesuffix("/sapi/v1/pay/transactions")
+    try:
+        parsed = urlsplit(raw)
+        if (
+            parsed.scheme == "https"
+            and parsed.hostname
+            and not parsed.username
+            and not parsed.password
+            and not parsed.path
+            and not parsed.query
+            and not parsed.fragment
+            and not any(c.isspace() for c in raw)
+            and parsed.port in (None, 443)
+        ):
+            return raw
+    except ValueError:
+        pass
+    return ""
+
+
+def setup_issues():
+    # Only the authenticated owner can see these variable names. Never return values.
+    required = {
+        "stars": [],
+        "razorpay": ["RAZORPAY_KEY_ID", "RAZORPAY_KEY_SECRET"],
+        "binance": [
+            "BINANCE_API_BASE",
+            "BINANCE_API_KEY",
+            "BINANCE_API_SECRET",
+            "BINANCE_PAY_ID",
+        ],
+        "nowpayments": ["NOWPAYMENTS_API_KEY"],
+    }
+    result = {
+        provider: [key for key in keys if not ENV(key, "").strip()]
+        for provider, keys in required.items()
+    }
+    if ENV("BINANCE_API_BASE", "").strip() and not relay_origin():
+        result["binance"].append("BINANCE_API_BASE (HTTPS relay origin)")
+    if ENV("BINANCE_PAY_ID", "").strip() and not ENV("BINANCE_PAY_ID").isdecimal():
+        result["binance"].append("BINANCE_PAY_ID (digits only)")
+    return result
+
+
 def configured():
-    return dict(
-        stars=True,
-        razorpay=bool(ENV("RAZORPAY_KEY_ID") and ENV("RAZORPAY_KEY_SECRET")),
-        binance=bool(
-            ENV("BINANCE_API_BASE", "").startswith("https://")
-            and ENV("BINANCE_API_KEY")
-            and ENV("BINANCE_API_SECRET")
-            and ENV("BINANCE_PAY_ID", "").isdecimal()
-        ),
-        nowpayments=bool(ENV("NOWPAYMENTS_API_KEY")),
-    )
+    return {k: not v for k, v in setup_issues().items()}
 
 
 def prices(mini):
@@ -92,8 +129,8 @@ async def gateway(provider, method, path="", data=None):
 
 async def binance_history(row):
     # The deployed relay forwards signed GET queries to Binance unchanged.
-    base = https(ENV("BINANCE_API_BASE", "")).rstrip("/")
-    if urlsplit(base).path or "?" in base or "#" in base:
+    base = relay_origin()
+    if not base:
         raise CheckoutError()
     now = int(time.time() * 1000)
     start = int(stamp(row["created_at"]).timestamp() * 1000)

@@ -1,4 +1,4 @@
-import { Discover, Paywall } from "../components/Paywall";
+import { Paywall } from "../components/Paywall";
 import React from "react";
 import {
   Plus,
@@ -26,7 +26,7 @@ export default function Personal() {
   return (
     <div className="stack">
       <h1>My activity</h1>
-      <Discover />
+
       <div className="flex flex-wrap gap-3">
         <Data resource={bot}>
           {({ username }) => (

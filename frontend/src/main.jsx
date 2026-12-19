@@ -21,6 +21,7 @@ import {
   Menu,
   RefreshCw,
   ChevronDown,
+  ChevronRight,
   X,
   Check,
   Send,
@@ -40,6 +41,10 @@ import Personal from "./pages/Personal";
 import { Board, Pro, PublicBoard } from "./pages/Pro";
 import "./pro.css";
 import "./finish.css";
+import "./store.css";
+import TelegramLogin from "./components/TelegramLogin";
+import { Store } from "./pages/Store";
+import { Data } from "./components/common";
 import { Paywall } from "./components/Paywall";
 const proRoute = location.pathname === "/pro",
   boardRoute = location.pathname === "/leaderboard";
@@ -57,6 +62,7 @@ const nav = [
 ];
 const ownerRoute = location.pathname === "/owner";
 const Owner = React.lazy(() => import("./pages/Owner"));
+if (proRoute) document.title = "Yuki Pro · Plans";
 if (ownerRoute) document.title = "Yuki · Super Admin";
 function Brand() {
   return (
@@ -67,36 +73,6 @@ function Brand() {
   );
 }
 function Login() {
-  const ref = useRef(),
-    [error, set] = useState("");
-  useEffect(() => {
-    window.telegramLogin = async (user) => {
-      try {
-        await api("/auth/login", user);
-        location.reload();
-      } catch (e) {
-        set(e.message);
-      }
-    };
-    api("/auth/bot")
-      .then(({ username }) => {
-        const el = document.createElement("script");
-        el.async = true;
-        el.src = "https://telegram.org/js/telegram-widget.js?22";
-        Object.assign(el.dataset, {
-          telegramLogin: username,
-          size: "large",
-          radius: "9",
-          onauth: "telegramLogin(user)",
-        });
-        el.onerror = () =>
-          set(
-            "Telegram Login could not load. Check your connection and reload.",
-          );
-        ref.current?.append(el);
-      })
-      .catch((e) => set(e.message));
-  }, []);
   return (
     <div className="login">
       <section>
@@ -110,13 +86,39 @@ function Login() {
             ? "Sign in with Yuki’s owner Telegram account."
             : "View your activity and manage your Telegram communities."}
         </p>
-        <div ref={ref} className="min-h-12" />
-        {error && <div className="error">{error}</div>}
+        <TelegramLogin />
         <small className="flex justify-center gap-2 mt-8">
           <LockKeyhole />
           {ownerRoute ? "Bot owner only" : "Sign in securely with Telegram"}
         </small>
       </section>
+    </div>
+  );
+}
+function GuestStore() {
+  const [login, show] = useState(false);
+  return (
+    <div className="community shop-public">
+      <div className="shop-wrap">
+        <div className="shop-top">
+          <Brand />
+          <button className="link" onClick={() => show(true)}>
+            Sign in <ChevronRight />
+          </button>
+          {login && (
+            <Modal title="Sign in to Yuki Pro" close={() => show(false)}>
+              <p>Use the Telegram account that should receive access.</p>
+              <TelegramLogin />
+            </Modal>
+          )}
+        </div>
+        <Data resource={useData("/store", 60000)}>
+          {(data) => <Store data={data} guest />}
+        </Data>
+        <footer>
+          <LockKeyhole /> Orders are linked to your Telegram account.
+        </footer>
+      </div>
     </div>
   );
 }
@@ -227,7 +229,7 @@ function App() {
         <Brand />
       </div>
     );
-  if (!me) return <Login />;
+  if (!me) return proRoute ? <GuestStore /> : <Login />;
   const group = me.groups.find((x) => String(x.chat_id) === id),
     base = ownerRoute ? "/owner" : "/groups/" + id;
   const [title, , View] =
@@ -435,13 +437,7 @@ function App() {
                 <Crown />
                 Yuki Pro
               </button>
-              <button
-                className={page === 13 ? "selected" : ""}
-                onClick={() => navigate(13)}
-              >
-                <Heart />
-                Donate Stars
-              </button>
+
               <small>Account</small>
               <button
                 className={page === 10 ? "selected" : ""}
@@ -531,14 +527,16 @@ function App() {
               <div className="hidden lg:block text-slate-400">/</div>
               <div className="hidden lg:block">{title}</div>
               <span className="flex-1" />
-              <button
-                className="pro-link"
-                aria-label="Open Yuki Pro"
-                onClick={() => navigate(12)}
-              >
-                <Crown />
-                Pro
-              </button>
+              {page !== 12 && (
+                <button
+                  className="pro-link"
+                  aria-label="Open Yuki Pro"
+                  onClick={() => navigate(12)}
+                >
+                  <Crown />
+                  Plans
+                </button>
+              )}
               <button aria-label="Refresh" onClick={refresh}>
                 <RefreshCw />
               </button>

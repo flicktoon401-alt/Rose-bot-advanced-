@@ -1,24 +1,17 @@
+import { Store, price } from "./Store";
 import React, { useState, useEffect } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import {
   Trophy,
   Heart,
   Send,
-  Wallet,
-  QrCode,
-  Coins,
-  Crown,
   Download,
   Star,
   Clock3,
   Copy,
-  ShieldCheck,
-  ChartNoAxesCombined,
-  CalendarRange,
   Share2,
   Check,
   Flame,
-  ChevronRight,
 } from "lucide-react";
 import {
   api,
@@ -283,14 +276,6 @@ const names = {
   binance: "Binance Pay",
   nowpayments: "Crypto · NOWPayments",
 };
-function price(amount, unit) {
-  if (unit === "XTR") return number(amount) + " Stars";
-  return (
-    (unit === "INR" ? "₹" : unit === "USD" ? "$" : "") +
-    (amount / 100).toFixed(2) +
-    (unit === "USDT" ? " USDT" : "")
-  );
-}
 function Checkout({ order, close }) {
   const { notify, refresh } = useApp();
   const [current, update] = useState(order),
@@ -357,6 +342,14 @@ function Checkout({ order, close }) {
             {c.image && (
               <>
                 <img alt="Single-use UPI QR code" src={c.image} />
+                <a
+                  className="btn"
+                  href={c.image}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Open full-size QR
+                </a>
                 <p>
                   Scan with your UPI app and check the amount before paying.
                 </p>
@@ -365,6 +358,19 @@ function Checkout({ order, close }) {
             {c.pay_id && (
               <>
                 <strong>Binance Pay ID · {c.pay_id}</strong>
+                <button
+                  onClick={async () => {
+                    try {
+                      await navigator.clipboard.writeText(c.pay_id);
+                      notify("Pay ID copied");
+                    } catch {
+                      notify("Select the Pay ID to copy it.", true);
+                    }
+                  }}
+                >
+                  <Copy />
+                  Copy Pay ID
+                </button>
                 <strong>Send exactly {c.usdt} USDT</strong>
                 <button
                   onClick={async () => {
@@ -570,162 +576,11 @@ function Reports({ terms }) {
   );
 }
 function Plan({ data }) {
-  const [busy, set] = useState(false),
-    [order, view] = useState(null),
-    [offer, review] = useState(null);
-  const { notify, refresh } = useApp();
-  async function buy() {
-    set(true);
-    try {
-      const { provider, plan, revision } = offer;
-      const [amount, currency] = plan.offers[provider];
-      const pending = await api("/pro/orders", {
-        provider,
-        amount,
-        currency,
-        plan_id: plan.id,
-        revision,
-      });
-      review(null);
-      view(pending);
-      refresh();
-    } catch (e) {
-      review(null);
-      refresh();
-      notify(e.message, true);
-    } finally {
-      set(false);
-    }
-  }
-  const available = data.plans;
-  const { me } = useApp();
-  const icons = {
-    stars: Star,
-    razorpay: QrCode,
-    nowpayments: Coins,
-    binance: Wallet,
-  };
+  const [order, view] = useState(null);
+  const { refresh } = useApp();
   return (
-    <div className="stack">
-      <div className="pass-intro">
-        <div>
-          <small>
-            <Crown /> YUKI PRO
-          </small>
-          <h1>{data.active ? "Premium access" : "Choose your plan"}</h1>
-          <p>
-            {data.active
-              ? data.until
-                ? data.terms.name + " · Active until " + date(data.until)
-                : "All tools included with your owner account."
-              : "One payment. No automatic renewal."}
-          </p>
-        </div>
-        {me.owner && !mini && (
-          <a className="btn" href="/owner#plans">
-            Manage plans <ChevronRight />
-          </a>
-        )}
-      </div>
-      {!!data.premium_tools?.length && (
-        <details className="premium-list">
-          <summary>
-            {data.premium_tools.length} premium tools included with every pass
-          </summary>
-          <div>
-            {data.premium_tools.map((v) => (
-              <span key={v}>
-                <Check />
-                {v}
-              </span>
-            ))}
-          </div>
-        </details>
-      )}
-      {data.active && <h2>Published plans</h2>}
-      <div className="pass-grid">
-        {available.map((plan) => (
-          <Box key={plan.id} className="pro-card">
-            <div className="pro-title">
-              <h2>
-                <Crown /> {plan.name}
-              </h2>
-              <span className="pill">{duration(plan.days)}</span>
-            </div>
-            {plan.description && <p>{plan.description}</p>}
-            <div className="perks">
-              <span>
-                <CalendarRange />
-                {plan.history_days}-day activity history
-              </span>
-              {plan.groups && (
-                <span>
-                  <ChartNoAxesCombined />
-                  Group growth and peak hours for admins
-                </span>
-              )}
-              {plan.csv && (
-                <span>
-                  <Download />
-                  Downloadable CSV reports
-                </span>
-              )}
-            </div>
-            <div className="offer-stack">
-              {Object.entries(plan.listed || plan.offers).map(
-                ([key, priceInfo]) => {
-                  const Icon = icons[key],
-                    buyable =
-                      !!plan.offers[key] &&
-                      data.ready !== false &&
-                      !data.active;
-                  return buyable ? (
-                    <button
-                      className="offer"
-                      key={key}
-                      onClick={() =>
-                        review({ provider: key, plan, revision: data.revision })
-                      }
-                    >
-                      <Icon />
-                      <span>{names[key]}</span>
-                      <b>{price(...priceInfo)}</b>
-                      <ChevronRight />
-                    </button>
-                  ) : (
-                    <div key={key} className="price-line">
-                      <Icon />
-                      <span>{names[key]}</span>
-                      <b>{price(...priceInfo)}</b>
-                    </div>
-                  );
-                },
-              )}
-              {!data.active &&
-                (!Object.keys(plan.offers).length || data.ready === false) && (
-                  <small>
-                    {data.ready === false
-                      ? "Checkout is paused while billing is being set up."
-                      : mini
-                        ? "Stars checkout is unavailable for this plan."
-                        : "Browser checkout is unavailable for this plan."}
-                  </small>
-                )}
-              {data.active &&
-                !Object.keys(plan.listed || plan.offers).length && (
-                  <small>No price set for this channel.</small>
-                )}
-            </div>
-          </Box>
-        ))}
-      </div>
-      {!available.length && (
-        <Box title="Yuki Pro">
-          {me.owner
-            ? "No active plan yet. In Super Admin, edit a draft, set a price and choose Active."
-            : "No plans published yet. Your weekly report is free."}
-        </Box>
-      )}
+    <div className="stack pro-content">
+      <Store data={data} onOrder={view} />
       <Reports key={data.terms?.id || "free"} terms={data.terms} />
       {data.orders.length > 0 && (
         <Box title="Payments & donations">
@@ -756,25 +611,6 @@ function Plan({ data }) {
         Payment help · Send /paysupport and your order ID in your private chat
         with Yuki.
       </small>
-      {offer && (
-        <Modal title="Confirm purchase" close={() => review(null)}>
-          <div className="stack">
-            <b>
-              {names[offer.provider]} ·{" "}
-              {price(...offer.plan.offers[offer.provider])}
-            </b>
-            <p>
-              {duration(offer.plan.days)} of {offer.plan.name} for your Telegram
-              account. Access starts after verified payment. Admin tools still
-              require group permissions.
-            </p>
-            <button className="primary" disabled={busy} onClick={buy}>
-              <ShieldCheck />
-              {busy ? "Creating order…" : "Continue to payment"}
-            </button>
-          </div>
-        </Modal>
-      )}
       {order && (
         <Checkout
           order={order}
