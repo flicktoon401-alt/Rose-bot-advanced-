@@ -1,0 +1,8 @@
+aiogram==3.26.0
+fastapi==0.135.1
+uvicorn==0.41.0
+httpx==0.28.1
+PyJWT==2.12.1
+pillow==12.1.1
+tzdata==2026.1
+python-dotenv==1.2.2

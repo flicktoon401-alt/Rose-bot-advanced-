@@ -1,0 +1,28 @@
+services:
+  - type: web
+    name: aegis
+    runtime: python
+    plan: free
+    region: singapore
+    buildCommand: pip install -r requirements.txt && cd frontend && npm install && npm run build
+    startCommand: python -m bot.main
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.10"
+      - key: NODE_VERSION
+        value: "22.16.0"
+      - key: BOT_TOKEN
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_KEY
+        sync: false
+      - key: OWNER_ID
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: PANEL_URL
+        sync: false
+      - key: PUBLIC_DOCS
+        value: "false"
