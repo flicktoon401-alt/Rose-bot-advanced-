@@ -128,3 +128,24 @@ async def panel(q, parts):
         f"{g['title']} · {g['member_count']} members\n{role.title()} · Settings {i + 1}",
         reply_markup=page(c, s, i),
     )
+
+
+async def owner_panel():
+    data = await db.rpc("global_stats")
+    active = [g for g in data["groups"] if g["active"]]
+    url = config.PANEL + "/owner"
+    return (
+        "<b>❄️ Yuki · Super Admin</b>\n\n"
+        f"Connected groups  ·  <b>{len(active):,}</b>\n"
+        f"Unique members recorded  ·  <b>{data['users']:,}</b>\n"
+        f"Messages today (UTC)  ·  <b>{sum(g['messages'] for g in active):,}</b>\n\n"
+        "Open your private dashboard to inspect activity, manage groups and schedule announcements. "
+        "Use /owner to return here.",
+        keys(
+            [("Open Super Admin Panel", url)],
+            [("Groups", url + "#groups"), ("User Directory", url + "#users")],
+            [("Audit Log", url + "#audit"), ("System Health", url + "#system")],
+            [("Global Broadcast", url + "#broadcast")],
+            [("Manage in Telegram", "guide:groups"), ("Main Menu", "guide:home")],
+        ),
+    )

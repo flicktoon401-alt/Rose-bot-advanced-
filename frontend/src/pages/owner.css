@@ -1,0 +1,268 @@
+.yuki {
+  --accent: #5346cb;
+  --ink: #171934;
+  --text: #414460;
+  --hover: #f4f4fd;
+  --bg: #f7f8fc;
+  --line: #e3e6ef;
+  --tint: #eeedff;
+  --muted: #616782;
+  color: var(--ink);
+  background: var(--bg);
+  min-height: 100vh;
+}
+.yuki .box {
+  box-shadow:
+    0 3px 7px #24285804,
+    0 1px 2px #24285805;
+}
+.yuki .box a:not(.btn) {
+  font-size: 13px;
+  font-weight: 550;
+}
+.yuki .box a:hover {
+  text-decoration: underline;
+}
+.yuki button.primary:hover,
+.y-send:hover {
+  background: #4539af;
+}
+.yuki header {
+  font-weight: 500;
+}
+.yuki h1 {
+  letter-spacing: -0.04em;
+}
+.y-brand {
+  font-weight: 730;
+  font-size: 24px;
+  letter-spacing: -0.05em;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 9px 13px;
+}
+.y-brand > span {
+  display: grid;
+  place-items: center;
+  color: white;
+  background: #584bd7;
+  border-radius: 11px;
+  width: 36px;
+  height: 36px;
+  box-shadow: 0 2px 4px #4841d330;
+}
+.y-brand svg.lucide {
+  width: 24px;
+  height: 24px;
+}
+.yuki nav button {
+  height: 41px;
+  margin-bottom: 4px;
+  font-weight: 520;
+}
+.yuki nav button.selected {
+  font-weight: 650;
+}
+.y-account {
+  display: flex;
+  gap: 9px;
+  color: var(--accent);
+  font-weight: 600;
+  font-size: 13px;
+  align-items: center;
+  margin: auto 8px 14px;
+}
+.yuki .profile {
+  margin-top: 0;
+}
+.yuki .profile .avatar {
+  color: var(--accent);
+  background: var(--tint);
+}
+.y-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 11px;
+  border-radius: 18px;
+  background: #ddf8ed;
+  color: #097357;
+  font-size: 12px;
+  font-weight: 550;
+  white-space: nowrap;
+}
+.y-status.off {
+  background: #fff0e7;
+  color: #a24113;
+}
+.y-status i {
+  width: 7px;
+  height: 7px;
+  background: currentColor;
+  border-radius: 100%;
+}
+.y-send {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: white;
+  background: var(--accent);
+  padding: 10px 16px;
+  border-radius: 9px;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.y-cards {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+.y-cards a.box {
+  color: var(--muted);
+  font-size: 13px;
+  transition: 0.16s;
+}
+.y-cards a:hover {
+  border-color: #c2bef3;
+  transform: translateY(-2px);
+}
+.y-cards span {
+  display: inline-grid;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  place-items: center;
+}
+.y-cards span svg.lucide {
+  width: 20px;
+  height: 20px;
+}
+.y-cards strong {
+  display: block;
+  color: var(--ink);
+  font-size: 29px;
+  letter-spacing: -0.035em;
+  margin: 12px 0 0;
+  line-height: 1.3;
+}
+.y-panels {
+  display: grid;
+  grid-template-columns: minmax(0, 1.8fr) minmax(310px, 1fr);
+  gap: 16px;
+}
+.yuki .y-panels .box {
+  height: 100%;
+}
+.y-panels .relative .box small {
+  margin-right: 154px;
+}
+.yuki select.y-metric {
+  position: absolute;
+  top: 16px;
+  right: 20px;
+  font-size: 12px;
+  width: 137px;
+  padding: 5px 8px;
+}
+.y-ranking {
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+  margin: 0 0 16px;
+}
+.y-ranking a {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--ink);
+}
+.y-ranking .avatar {
+  color: #4e48be;
+  background: #ecebff;
+  border-radius: 10px;
+  width: 34px;
+  height: 34px;
+}
+.y-ranking a:nth-child(2n) .avatar {
+  background: #e0f6f1;
+  color: #12846c;
+}
+.y-ranking a:nth-child(3n) .avatar {
+  background: #ffece5;
+  color: #b04419;
+}
+.y-bar {
+  height: 5px;
+  background: #edeefa;
+  border-radius: 10px;
+  margin-top: 6px;
+}
+.y-bar div {
+  height: 100%;
+  border-radius: 10px;
+  background: #7368e6;
+}
+.y-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+.y-filters > * {
+  flex: 1 1 168px;
+  min-width: 0;
+}
+.yuki .pill {
+  border-radius: 6px;
+  display: inline-flex;
+  white-space: normal;
+}
+@media (max-width: 1120px) {
+  .y-panels .relative .box small {
+    display: none;
+  }
+}
+@media (max-width: 840px) {
+  .y-panels {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .y-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+}
+@media (max-width: 640px) {
+  .yuki .heading {
+    flex-direction: column;
+    gap: 14px;
+  }
+  .y-cards a.box {
+    font-size: 12px;
+    padding: 13px;
+  }
+  .y-cards strong {
+    font-size: 23px;
+  }
+  .yuki select.y-metric {
+    top: 10px;
+    right: 12px;
+    width: 120px;
+  }
+  .yuki header {
+    gap: 5px;
+  }
+  .yuki header > svg:first-of-type {
+    display: none;
+  }
+  .yuki .heading p {
+    font-size: 13px;
+  }
+  .yuki .y-send {
+    padding: 8px 12px;
+  }
+  .yuki .fields {
+    grid-template-columns: 1fr;
+  }
+}

@@ -163,3 +163,37 @@ def test_reference_covers_telegram_menu():
             for row in kb.inline_keyboard
             for b in row
         )
+
+
+@pytest.mark.asyncio
+async def test_owner_menu(session, monkeypatch):
+    bot, calls = session
+    monkeypatch.setattr(config, "OWNER", 123)
+    monkeypatch.setattr(
+        db,
+        "rpc",
+        AsyncMock(
+            return_value={"users": 5, "groups": [{"active": True, "messages": 42}]}
+        ),
+    )
+    await message(incoming(bot, "/owner"))
+    assert "Only the bot owner" in calls[-1].text
+    db.rpc.assert_not_awaited()
+    monkeypatch.setattr(config, "OWNER", 11)
+    await message(incoming(bot, "/start"))
+    assert buttons(calls[-1])[0].callback_data == "owner:open"
+    await message(incoming(bot, "/owner"))
+    assert "42" in calls[-1].text
+    assert buttons(calls[-1])[0].url == config.PANEL + "/owner"
+    for private, uid in [(False, 11), (True, 12)]:
+        m = incoming(bot, "/start", private)
+        q = CallbackQuery(
+            id="10",
+            chat_instance="11",
+            from_user=m.from_user.model_copy(update={"id": uid}),
+            message=m,
+            data="owner:open",
+        ).as_(bot)
+        await callback(q)
+        assert calls[-1].show_alert
+    db.rpc.assert_awaited_once_with("global_stats")

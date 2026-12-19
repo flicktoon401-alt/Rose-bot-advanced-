@@ -23,6 +23,14 @@ Telegram moderation, engagement and analytics with aiogram 3, FastAPI, React, Re
 
 The free service can sleep after about 15 minutes without incoming HTTP traffic. Outbound Telegram polling does not reliably prevent sleep. A sleeping instance cannot process updates, captchas or timers until woken. An external uptime monitor can request the public /health endpoint at intervals if permitted by the provider. This uses free hours and cannot guarantee availability. Use an always-on service for time-critical enforcement. Render's disk is disposable.
 
+## Yuki Super Admin
+
+Set OWNER_ID to the numeric ID returned by sending /id to Yuki privately. After Render finishes deploying, send /owner in the same private chat or open /owner on the panel domain. Sign in with that Telegram account. The owner also gets a Super Admin button on /start and a shortcut from the group console. Group creators and other administrators do not receive bot-wide privileges. Use /?console=groups to return to the group console.
+
+The overview counts recorded users across groups and shows UTC activity for connected groups. The directory lists one membership per group and has a separate view for private chats. Check the group title before applying a member action. The audit log accepts exact action names, source, target ID and group filters. System & security can revoke your other web sessions.
+
+Global broadcasts target either all connected groups or everyone who has messaged the bot privately. Review the audience and preview before confirming. Schedules use browser local time. Cancel future jobs from delivery reports before they become due. Delivery runs in batches of 50, with progress saved after each batch. A restart during delivery can repeat part of the last batch. Telegram can reject delivery if permissions change or users block the bot.
+
 ## Local development
 
 Use Python 3.11+ and Node 22.16+. From this directory run

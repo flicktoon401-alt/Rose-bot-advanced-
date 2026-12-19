@@ -108,6 +108,7 @@ dist = Path(__file__).resolve().parents[1] / "frontend" / "dist"
 app.mount("/assets", StaticFiles(directory=dist / "assets", check_dir=False))
 
 
+@app.get("/owner", include_in_schema=False)
 @app.get("/", include_in_schema=False)
 async def index():
     return FileResponse(dist / "index.html")

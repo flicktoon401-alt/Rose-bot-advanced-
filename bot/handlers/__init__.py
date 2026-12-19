@@ -3,7 +3,8 @@ import time
 from aiogram import Router
 from aiogram.types import CallbackQuery, ErrorEvent, Message, LinkPreviewOptions
 
-from .. import db
+from .. import config, db
+from ..keyboards import keys
 from .. import utils as t
 from . import ai_mod, captcha, community, content, events, guide, locks
 from . import commands as cm
@@ -25,7 +26,12 @@ async def private_page(user, section, arg=""):
     username = (await t.bot.me()).username
     if section == "setup":
         return guide.setup(username)
-    return guide.welcome(user.first_name, username)
+    text, keyboard = guide.welcome(user.first_name, username)
+    if user.id == config.OWNER:
+        keyboard.inline_keyboard.insert(
+            0, keys([("👑 Super Admin Panel", "owner:open")]).inline_keyboard[0]
+        )
+    return text, keyboard
 
 
 async def display(m, page, edit=False):
@@ -55,6 +61,11 @@ async def message(m: Message):
     c = m.chat.id
     if private:
         await db.put("bot_users", user_id=u, name=m.from_user.full_name)
+        if cmd == "owner" or (cmd == "start" and arg == "owner"):
+            if u != config.OWNER:
+                return await m.answer("Only the bot owner can open this panel.")
+            pm.pending.pop(u, None)
+            return await display(m, await pm.owner_panel())
         if cmd == "cancel":
             pm.pending.pop(u, None)
             return await m.answer("Cancelled.")
@@ -179,6 +190,12 @@ async def callback(q: CallbackQuery):
     u = q.from_user.id
     c = q.message.chat.id
     result = ""
+    if q.data == "owner:open":
+        if q.message.chat.type != "private" or u != config.OWNER:
+            return await q.answer("Owner access required.", show_alert=True)
+        pm.pending.pop(u, None)
+        await q.answer()
+        return await display(q.message, await pm.owner_panel(), edit=True)
     if p[0] == "verify":
         result = (
             await captcha.solve(c, u, p[2], q.message.message_id)

@@ -9,7 +9,7 @@ export function Prepare({ broadcast = false }) {
     [due, time] = useState(""),
     [n, amount] = useState(0),
     [kind, choose] = useState(broadcast ? "group" : "post");
-  const { mutate, me, notify } = useApp();
+  const { mutate, notify } = useApp();
   async function send() {
     if ((!body && !media?.id) || (!broadcast && kind !== "invite" && !due))
       return notify("Complete the message and delivery time.", true);
@@ -45,7 +45,7 @@ export function Prepare({ broadcast = false }) {
             }}
           >
             {(broadcast
-              ? ["group", "admins", ...(me.owner ? ["users"] : [])]
+              ? ["group", "admins"]
               : ["post", "giveaway", "invite"]
             ).map((k) => (
               <option value={k} key={k}>
@@ -53,7 +53,7 @@ export function Prepare({ broadcast = false }) {
                   {
                     group: "This group",
                     admins: "Group admins",
-                    users: "All bot users",
+
                     post: "Scheduled post",
                     giveaway: "Giveaway",
                     invite: "Invite campaign",

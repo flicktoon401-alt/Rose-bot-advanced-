@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { useApp, useData, date, pretty, number } from "../api";
 import { Box, Table, Data, Pager, Modal, Submit } from "../components/common";
-function Profile({ row, close }) {
+export function Profile({ row, close }) {
   const { base, mutate, readonly, group } = useApp(),
     [seconds, duration] = useState(3600),
     [action, set] = useState("warn"),
@@ -11,7 +11,7 @@ function Profile({ row, close }) {
   return (
     <Modal title={row.name || String(row.user_id)} drawer close={close}>
       <p>
-        {row.username && "@" + row.username} · {row.user_id}
+        {group.title} · {row.username && "@" + row.username} · {row.user_id}
       </p>
       <Box title="Member action" className="my-5">
         <div className="stack">
