@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import {
-  Snowflake,
+  Wallet,
   Crown,
   LayoutGrid,
   Users,
@@ -81,6 +81,12 @@ const pages = {
     Broadcast,
     "Send a message now or schedule it in your local time zone.",
   ],
+  payments: [
+    "Payments",
+    Wallet,
+    Payments,
+    "Review Yuki Pro orders and checkout configuration.",
+  ],
   system: [
     "System & security",
     Activity,
@@ -131,9 +137,7 @@ export default function Owner() {
       {open && <div className="veil lg:hidden" onClick={() => show(false)} />}
       <aside className={open ? "shown" : ""}>
         <div className="y-brand">
-          <span>
-            <Snowflake />
-          </span>
+          <span>❄️</span>
           Yuki
           <button
             className="lg:hidden ml-auto"
@@ -777,6 +781,71 @@ function Broadcast({ d }) {
         </Modal>
       )}
     </div>
+  );
+}
+function Payments() {
+  const [page, move] = useState(0);
+  const resource = useData("/owner/payments?page=" + page, 30000);
+  const labels = {
+    stars: "Telegram Stars",
+    razorpay: "Razorpay UPI",
+    binance: "Binance Pay",
+    nowpayments: "NOWPayments",
+  };
+  function amount(n, c) {
+    return (c === "XTR" ? n : (n / 100).toFixed(2)) + " " + c;
+  }
+  return (
+    <Data resource={resource}>
+      {(d) => (
+        <div className="stack">
+          <Box title="Checkout configuration">
+            <p>
+              {d.ready
+                ? "Prices are set in the service environment. Provider credentials are checked at checkout."
+                : "Run the Yuki Pro migration in Supabase before enabling purchases."}
+            </p>
+            {Object.entries(labels).map(([k, name]) => (
+              <div className="line" key={k}>
+                {name}
+                <Status
+                  ok={!!(d.ready && d.offers[k])}
+                  yes={d.offers[k] ? amount(...d.offers[k]) : ""}
+                  no="Disabled"
+                />
+              </div>
+            ))}
+          </Box>
+          <Box title="Orders">
+            <Table
+              cols={[
+                "Created",
+                "Provider",
+                "Amount",
+                "State",
+                "User ID",
+                "Order ID",
+              ]}
+              rows={d.orders
+                .slice(0, 25)
+                .map((o) => [
+                  date(o.created_at),
+                  labels[o.provider],
+                  amount(o.amount, o.currency),
+                  pretty(o.state),
+                  o.user_id,
+                  o.id,
+                ])}
+            />
+            <Pager page={page} next={d.orders.length > 25} set={move} />
+          </Box>
+          <Box title="Payment support">
+            Filter the audit log by <b>payment_support</b> to view requests
+            submitted with /paysupport.
+          </Box>
+        </div>
+      )}
+    </Data>
   );
 }
 function System({ d }) {

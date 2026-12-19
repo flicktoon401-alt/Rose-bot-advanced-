@@ -23,6 +23,10 @@ Telegram moderation, engagement and analytics with aiogram 3, FastAPI, React, Re
 
 The free service can sleep after about 15 minutes without incoming HTTP traffic. Outbound Telegram polling does not reliably prevent sleep. A sleeping instance cannot process updates, captchas or timers until woken. An external uptime monitor can request the public /health endpoint at intervals if permitted by the provider. This uses free hours and cannot guarantee availability. Use an always-on service for time-critical enforcement. Render's disk is disposable.
 
+## Yuki Pro and leaderboard
+
+See [payment setup](PAYMENTS.md) for the required SQL upgrade, configurable 30-day pass, Telegram Stars and separate browser checkout. Billing starts disabled. Public rankings are available at `/leaderboard`. Users can find their alias on the Ranks page. The owner can monitor orders at `/owner#payments` in a web browser.
+
 ## Telegram Mini App
 
 In a private chat with Yuki, use **Open Yuki** beside the message field, send `/dashboard`, or request a new `/start` message and tap **Open Yuki Mini App**. Previously sent messages keep their original buttons. Telegram only supports these inline Mini App buttons in private bot chats. The bot registers its default menu button at startup. The Mini App is hosted at `/app` on the same HTTPS service. Keep PANEL_URL set to the origin, without a path. There is no extra hosting step or new secret.

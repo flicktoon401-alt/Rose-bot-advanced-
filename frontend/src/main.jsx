@@ -4,7 +4,6 @@ import {
   UserRound,
   LayoutGrid,
   Crown,
-  Snowflake,
   LayoutDashboard,
   UsersRound,
   ScrollText,
@@ -36,6 +35,10 @@ import "./community.css";
 import { mini, openSession, webApp } from "./telegram";
 import { Modal } from "./components/common";
 import Personal from "./pages/Personal";
+import { Board, Pro, PublicBoard } from "./pages/Pro";
+import "./pro.css";
+const proRoute = location.pathname === "/pro",
+  boardRoute = location.pathname === "/leaderboard";
 const nav = [
   ["Overview", LayoutDashboard, Dashboard],
   ["Members", UsersRound, Members],
@@ -54,9 +57,7 @@ if (ownerRoute) document.title = "Yuki · Super Admin";
 function Brand() {
   return (
     <div className="brand">
-      <span className="frost">
-        <Snowflake />
-      </span>
+      <span className="frost">❄️</span>
       Yuki
     </div>
   );
@@ -126,6 +127,18 @@ function App() {
     [failure, fail] = useState("");
   const timer = useRef();
   useEffect(() => {
+    if (!mini || (!failure && me === undefined)) return;
+    const splash = document.getElementById("launch");
+    const delay = window.matchMedia("(prefers-reduced-motion:reduce)").matches
+      ? 0
+      : Math.max(0, 1150 - performance.now());
+    const id = setTimeout(() => {
+      splash?.classList.add("launched");
+      setTimeout(() => splash?.remove(), 350);
+    }, delay);
+    return () => clearTimeout(id);
+  }, [me, failure]);
+  useEffect(() => {
     openSession()
       .then((m) => {
         const query = new URLSearchParams(location.search);
@@ -133,6 +146,7 @@ function App() {
           m.owner &&
           !ownerRoute &&
           !mini &&
+          !proRoute &&
           !query.has("group") &&
           query.get("console") !== "groups"
         ) {
@@ -141,6 +155,10 @@ function App() {
         }
         setMe(m);
         if (ownerRoute) return;
+        if (proRoute) {
+          go(12);
+          return;
+        }
         if (!m.groups.length) {
           go(10);
           return;
@@ -174,12 +192,13 @@ function App() {
       );
       if (close) close.click();
       else if (open) show(false);
-      else if (me.groups.length) {
-        go(0);
+      else {
+        go(me.groups.length ? 0 : 10);
         window.scrollTo(0, 0);
       }
     };
-    if (pending !== null || open || (page && me.groups.length)) back.show();
+    if (pending !== null || open || page !== (me.groups.length ? 0 : 10))
+      back.show();
     else back.hide();
     back.onClick(handle);
     return () => back.offClick(handle);
@@ -204,7 +223,13 @@ function App() {
   const group = me.groups.find((x) => String(x.chat_id) === id),
     base = ownerRoute ? "/owner" : "/groups/" + id;
   const [title, , View] =
-      page === 10 ? ["My activity", UserRound, Personal] : nav[page],
+      page === 10
+        ? ["My activity", UserRound, Personal]
+        : page === 11
+          ? ["Leaderboard", Trophy, Board]
+          : page === 12
+            ? ["Yuki Pro", Crown, Pro]
+            : nav[page],
     refresh = () => rev((x) => x + 1);
   function notify(message, error = false) {
     setToast({ message, error });
@@ -385,6 +410,21 @@ function App() {
                     </button>
                   </React.Fragment>
                 ))}
+              <small>Community</small>
+              <button
+                className={page === 11 ? "selected" : ""}
+                onClick={() => navigate(11)}
+              >
+                <Trophy />
+                Leaderboard
+              </button>
+              <button
+                className={page === 12 ? "selected" : ""}
+                onClick={() => navigate(12)}
+              >
+                <Crown />
+                Yuki Pro
+              </button>
               <small>Account</small>
               <button
                 className={page === 10 ? "selected" : ""}
@@ -446,10 +486,8 @@ function App() {
                 <Menu />
               </button>
               <div className="top-group">
-                <span className="frost lg:hidden">
-                  <Snowflake />
-                </span>
-                {page === 10 ? (
+                <span className="frost lg:hidden">❄️</span>
+                {page >= 10 ? (
                   "Yuki"
                 ) : (
                   <>
@@ -476,6 +514,14 @@ function App() {
               <div className="hidden lg:block text-slate-400">/</div>
               <div className="hidden lg:block">{title}</div>
               <span className="flex-1" />
+              <button
+                className="pro-link"
+                aria-label="Open Yuki Pro"
+                onClick={() => navigate(12)}
+              >
+                <Crown />
+                Pro
+              </button>
               <button aria-label="Refresh" onClick={refresh}>
                 <RefreshCw />
               </button>
@@ -488,7 +534,7 @@ function App() {
               </button>
             </header>
             <article key={page + id}>
-              {page !== 0 && page !== 10 && (
+              {page !== 0 && page < 10 && (
                 <div className="heading">
                   <div>
                     <h1>{title}</h1>
@@ -514,19 +560,31 @@ function App() {
               <View />
             </article>
           </main>
-          {!!me.groups.length && (
+          {
             <div className="mobile-tabs lg:hidden">
-              {[
-                [0, "Home", LayoutDashboard],
-                [1, "Members", UsersRound],
-                [3, "Protect", Shield],
-                [2, "Log", ScrollText],
-                [-1, "More", LayoutGrid],
-              ].map(([i, name, Icon]) => (
+              {(me.groups.length
+                ? [
+                    [0, "Home", LayoutDashboard],
+                    [1, "Members", UsersRound],
+                    [3, "Protect", Shield],
+                    [11, "Ranks", Trophy],
+                    [-1, "More", LayoutGrid],
+                  ]
+                : [
+                    [10, "My activity", UserRound],
+                    [11, "Ranks", Trophy],
+                    [12, "Pro", Crown],
+                    [-1, "More", LayoutGrid],
+                  ]
+              ).map(([i, name, Icon]) => (
                 <button
                   key={i}
                   className={
-                    i === page || (i < 0 && ![0, 1, 2, 3].includes(page))
+                    i === page ||
+                    (i < 0 &&
+                      !(
+                        me.groups.length ? [0, 1, 3, 11] : [10, 11, 12]
+                      ).includes(page))
                       ? "current"
                       : ""
                   }
@@ -539,7 +597,7 @@ function App() {
                 </button>
               ))}
             </div>
-          )}
+          }
         </div>
       )}
       {toast && (
@@ -551,4 +609,6 @@ function App() {
     </Context.Provider>
   );
 }
-createRoot(document.getElementById("root")).render(<App />);
+createRoot(document.getElementById("root")).render(
+  boardRoute ? <PublicBoard /> : <App />,
+);

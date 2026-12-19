@@ -10,7 +10,7 @@ from aiogram.exceptions import TelegramRetryAfter
 from aiogram.types import BotCommand, MenuButtonWebApp
 from .keyboards import mini_app
 
-from . import config, db, utils
+from . import billing, config, db, utils
 from .handlers import router, scheduler
 from .handlers.guide import DESCRIPTIONS
 
@@ -98,6 +98,8 @@ async def main():
             scheduler.repeat(scheduler.jobs, 10),
             scheduler.repeat(scheduler.minute, 60),
             scheduler.repeat(deliver, 5),
+            scheduler.repeat(billing.reconcile, 45),
+            scheduler.repeat(billing.recover_stars, 180),
         )
     ]
     try:

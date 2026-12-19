@@ -3,7 +3,7 @@ import time
 from aiogram import Router
 from aiogram.types import CallbackQuery, ErrorEvent, Message, LinkPreviewOptions
 
-from .. import config, db
+from .. import billing, config, db
 from ..keyboards import keys
 from .. import utils as t
 from . import ai_mod, captcha, community, content, events, guide, locks
@@ -11,6 +11,7 @@ from . import commands as cm
 from . import pm_panel as pm
 
 router = Router()
+router.pre_checkout_query.register(billing.approve)
 router.my_chat_member.register(events.membership)
 router.chat_member.register(events.membership)
 busy = {}
@@ -60,6 +61,23 @@ async def message(m: Message):
     u = m.from_user.id if m.from_user else 0
     c = m.chat.id
     if private:
+        if m.successful_payment or m.refunded_payment:
+            return await billing.receipt(m)
+        if cmd == "paysupport":
+            if not arg:
+                return await m.answer(
+                    "Send /paysupport followed by your Yuki order ID and a short description. Do not include passwords, card numbers or wallet keys."
+                )
+            await db.log(
+                None,
+                (u, m.from_user.full_name),
+                "payment_support",
+                target=u,
+                reason=arg[:500],
+            )
+            return await m.answer(
+                "Your request was recorded for the bot owner. Keep your order ID for reference."
+            )
         await db.put("bot_users", user_id=u, name=m.from_user.full_name)
         if cmd == "owner" or (cmd == "start" and arg == "owner"):
             if u != config.OWNER:

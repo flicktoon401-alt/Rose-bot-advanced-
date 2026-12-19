@@ -33,23 +33,20 @@
   font-size: 23px;
   letter-spacing: -0.05em;
 }
-.frost {
+.frost,
+.y-brand > span {
   display: inline-grid;
   place-items: center;
-  background: linear-gradient(145deg, #489eff, #205acd);
-  border: 1px solid #3887ef;
-  box-shadow: 0 3px 6px #2460aa22;
-  border-radius: 11px;
-  width: 35px;
-  height: 35px;
   flex: none;
+  color: #56b5f4;
+  font:
+    normal 28px/1 "Apple Color Emoji",
+    "Segoe UI Emoji",
+    "Noto Color Emoji",
+    sans-serif;
 }
-.frost svg.lucide,
-.brand .frost svg.lucide {
-  width: 23px;
-  height: 23px;
-  color: white;
-  stroke-width: 2;
+.top-group .frost {
+  font-size: 23px;
 }
 .community .workspace {
   background: #f8faff;

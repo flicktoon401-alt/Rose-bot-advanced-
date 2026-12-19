@@ -53,6 +53,7 @@ class User:
     name: str
     sid: str
     role: str = ""
+    mini: bool = False
 
     @property
     def actor(self):
@@ -74,14 +75,14 @@ async def session(request: Request):
             options={"require": ["exp", "sub", "jti", "name"]},
         )
         if await db.one("panel_sessions", id=d["jti"], user_id=int(d["sub"])):
-            return User(int(d["sub"]), d["name"], d["jti"])
+            return User(int(d["sub"]), d["name"], d["jti"], mini=d.get("mini", False))
     except jwt.PyJWTError:
         pass
     raise HTTPException(401, "Log in with Telegram.")
 
 
 async def owner(user: User = Depends(session)):
-    if user.id != config.OWNER:
+    if user.id != config.OWNER or user.mini:
         raise HTTPException(403, "Owner access required.")
     return user
 
@@ -167,16 +168,18 @@ async def mini_login(launch: Launch):
     if not user:
         raise HTTPException(401, "Close this window and open Yuki again from Telegram.")
     # Telegram Web can block third-party cookies. Keep this token in memory only.
-    return {"token": await issue_session(user)}
+    return {"token": await issue_session(user, mini=True)}
 
 
-async def issue_session(data):
+async def issue_session(data, mini=False):
     exp = t.after(43200)
     sid = db.uid()
     u = int(data["id"])
     await db.put("panel_sessions", id=sid, user_id=u, expires_at=exp.isoformat())
     token = jwt.encode(
-        dict(sub=str(u), name=str(data["first_name"])[:100], exp=exp, jti=sid),
+        dict(
+            sub=str(u), name=str(data["first_name"])[:100], exp=exp, jti=sid, mini=mini
+        ),
         config.SECRET,
         algorithm="HS256",
     )

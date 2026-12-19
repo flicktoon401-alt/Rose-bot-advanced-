@@ -10,6 +10,69 @@
     <title>Yuki · Telegram communities</title>
   </head>
   <body>
+    <script>
+      if (location.pathname === "/app")
+        document.documentElement.classList.add("mini-entry");
+    </script>
+    <style>
+      #launch {
+        display: none;
+      }
+      .mini-entry #launch {
+        display: grid;
+        place-items: center;
+        position: fixed;
+        inset: 0;
+        z-index: 1000;
+        background: white;
+        transition: opacity 0.28s;
+      }
+      #launch.launched {
+        opacity: 0;
+        pointer-events: none;
+      }
+      #launch span {
+        font:
+          normal 88px/1 "Apple Color Emoji",
+          "Segoe UI Emoji",
+          "Noto Color Emoji",
+          sans-serif;
+        color: #56b5f4;
+        animation:
+          unfold 0.9s cubic-bezier(0.22, 0.9, 0.3, 1) both,
+          drift 2.2s 0.9s ease-in-out infinite alternate;
+      }
+      @keyframes unfold {
+        from {
+          opacity: 0.15;
+          transform: rotate(-84deg) scale(0.45);
+        }
+        72% {
+          opacity: 1;
+          transform: rotate(5deg) scale(1.07);
+        }
+        to {
+          opacity: 1;
+          transform: rotate(0) scale(1);
+        }
+      }
+      @keyframes drift {
+        from {
+          transform: rotate(0) scale(1);
+        }
+        to {
+          transform: rotate(30deg) scale(0.89);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #launch span {
+          animation: none;
+        }
+      }
+    </style>
+    <div id="launch" role="status" aria-label="Opening Yuki">
+      <span aria-hidden="true">❄️</span>
+    </div>
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>

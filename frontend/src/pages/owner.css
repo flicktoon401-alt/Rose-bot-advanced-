@@ -42,16 +42,6 @@
   gap: 10px;
   padding: 0 9px 13px;
 }
-.y-brand > span {
-  display: grid;
-  place-items: center;
-  color: white;
-  background: #584bd7;
-  border-radius: 11px;
-  width: 36px;
-  height: 36px;
-  box-shadow: 0 2px 4px #4841d330;
-}
 .y-brand svg.lucide {
   width: 24px;
   height: 24px;

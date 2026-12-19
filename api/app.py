@@ -11,6 +11,7 @@ from . import auth
 from .routes import (
     broadcast,
     global_admin,
+    pro,
     dashboard,
     settings,
     members,
@@ -23,6 +24,7 @@ app = FastAPI(title="Aegis", docs_url=None, redoc_url=None, openapi_url=None)
 for module in (
     broadcast,
     global_admin,
+    pro,
     auth,
     dashboard,
     settings,
@@ -115,6 +117,8 @@ dist = Path(__file__).resolve().parents[1] / "frontend" / "dist"
 app.mount("/assets", StaticFiles(directory=dist / "assets", check_dir=False))
 
 
+@app.get("/leaderboard", include_in_schema=False)
+@app.get("/pro", include_in_schema=False)
 @app.get("/app", include_in_schema=False)
 @app.get("/owner", include_in_schema=False)
 @app.get("/", include_in_schema=False)

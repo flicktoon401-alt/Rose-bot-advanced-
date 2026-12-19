@@ -14,6 +14,11 @@ try {
   for (let i = 0; i < 2; i++) await db.exec(sql);
   for (const role of ["anon", "authenticated"]) {
     await db.exec("set role " + role);
+    await assert.rejects(
+      query("select * from yuki_orders"),
+      /permission denied/,
+    );
+    await assert.rejects(query("select yuki_ranks(7)"), /permission denied/);
     await assert.rejects(query("select * from groups"), /permission denied/);
     await assert.rejects(
       query("select dashboard(array[-1]::bigint[])"),
@@ -91,7 +96,56 @@ try {
     (await query("select body from notes where chat_id=-1")).body,
     "hello",
   );
+  assert.equal((await query("select yuki_ranks(7) r")).r[0].xp, 120);
+  assert.equal((await query("select yuki_ranks(0) r")).r[0].messages, 5);
+  const order = async (provider = "stars", unit = "XTR", n = 75) =>
+    (
+      await query(
+        "insert into yuki_orders (id,user_id,provider,currency,amount,state,expires_at) values(gen_random_uuid(),1,$1,$2,$3,'pending',now()+interval '15 minutes') returning id",
+        [provider, unit, n],
+      )
+    ).id;
+  const id = await order();
+  const pay = async (oid, receipt, refund = false, n = 75) =>
+    (
+      await query("select yuki_settle($1,1,'stars',$2,'XTR',$3,$4) ok", [
+        oid,
+        n,
+        receipt,
+        refund,
+      ])
+    ).ok;
+  assert.equal(await pay(id, "first", false, 74), false);
+  assert.equal(await pay(id, "first"), true);
+  assert.equal(await pay(id, "first"), false);
+  const second = await order();
+  await assert.rejects(pay(second, "first"), /duplicate key/);
+  assert.equal(await pay(second, "second"), true);
+  const remaining = async () =>
+    (
+      await query(
+        "select round(extract(epoch from yuki_until(1)-now())/86400)::int as days",
+      )
+    ).days;
+  assert.equal(await remaining(), 60);
+  assert.equal(await pay(id, "bad", true), false);
+  assert.equal(await pay(id, "first", true), true);
+  assert.equal(await pay(id, "first"), false);
+  assert.equal(await remaining(), 30);
+  const quote = async () => {
+    const b = await order("binance", "USDT", 165);
+    await query("update yuki_orders set state='creating' where id=$1", [b]);
+    const q = await query("select yuki_quote($1) value", [b]);
+    assert(+q.value < 1.65 && +q.value > 1.64);
+    assert.equal(
+      (await query("select yuki_quote($1) value", [b])).value,
+      q.value,
+    );
+    return q.value;
+  };
+  assert.notEqual(await quote(), await quote());
   await query("select reset_group(-1)");
+  assert.equal(await remaining(), 30);
   assert.equal((await query("select count(*) n from members")).n, 0);
   assert.equal((await query("select count(*) n from groups")).n, 2);
   console.log(
