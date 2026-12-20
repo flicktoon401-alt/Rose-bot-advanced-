@@ -279,6 +279,48 @@ const names = {
   binance: "Binance Pay",
   nowpayments: "Crypto · NOWPayments",
 };
+function UpiPayment({ src }) {
+  const [large, expand] = useState(false);
+  const [failed, fail] = useState(false);
+  const [retry, reload] = useState(0);
+  return failed ? (
+    <div role="alert">
+      <p>
+        Couldn’t load the payment QR. Retry this order before starting a new
+        one.
+      </p>
+      <button
+        onClick={() => {
+          fail(false);
+          reload((n) => n + 1);
+        }}
+      >
+        Reload QR
+      </button>
+    </div>
+  ) : (
+    <>
+      <button
+        type="button"
+        aria-pressed={large}
+        className={"upi-image" + (large ? " expanded" : "")}
+        onClick={() => expand(!large)}
+      >
+        <img
+          key={retry}
+          alt="Single-use UPI QR code"
+          src={src}
+          onError={() => fail(true)}
+        />
+        <small>{large ? "Reduce QR size" : "Enlarge QR"}</small>
+      </button>
+      <p>
+        Scan with a UPI app, or take a screenshot and select it from your UPI
+        app’s gallery. Check the amount before paying.
+      </p>
+    </>
+  );
+}
 function Checkout({ order, close }) {
   const { notify, refresh } = useApp();
   const [current, update] = useState(order),
@@ -287,27 +329,39 @@ function Checkout({ order, close }) {
   const complete = state === "paid";
   useEffect(() => {
     let cancelled = false,
+      running = false,
+      finished = false,
       timer;
     async function poll() {
+      if (cancelled || finished || running || document.hidden) return;
+      clearTimeout(timer);
+      running = true;
       try {
         const next = await api("/pro/orders/" + order.id);
         if (cancelled) return;
         update(next);
         setError("");
         if (next.state !== "pending") {
+          finished = true;
           refresh();
           return;
         }
       } catch (e) {
         if (!cancelled) setError(e.message);
+      } finally {
+        running = false;
       }
       if (!cancelled)
         timer = setTimeout(poll, provider === "stars" ? 3000 : 10000);
     }
     poll();
+    document.addEventListener("visibilitychange", poll);
+    window.addEventListener("focus", poll);
     return () => {
       cancelled = true;
       clearTimeout(timer);
+      document.removeEventListener("visibilitychange", poll);
+      window.removeEventListener("focus", poll);
     };
   }, [order.id]);
   return (
@@ -342,22 +396,7 @@ function Checkout({ order, close }) {
                 Pay with Stars <Star />
               </button>
             )}
-            {c.image && (
-              <>
-                <img alt="Single-use UPI QR code" src={c.image} />
-                <a
-                  className="btn"
-                  href={c.image}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  Open full-size QR
-                </a>
-                <p>
-                  Scan with your UPI app and check the amount before paying.
-                </p>
-              </>
-            )}
+            {c.image && <UpiPayment src={c.image} />}
             {c.pay_id && (
               <>
                 <strong>Binance Pay ID · {c.pay_id}</strong>
@@ -423,8 +462,8 @@ function Checkout({ order, close }) {
               </>
             )}
             <small>
-              Pay before {date(order.expires_at)}. Confirmation is automatic. If
-              you already paid, keep your order ID and do not pay twice.
+              Pay before {date(order.expires_at)}. Return here for automatic
+              confirmation. If you already paid, do not pay twice.
             </small>
             <span className="pill">
               <Clock3 />
@@ -436,7 +475,7 @@ function Checkout({ order, close }) {
             <Check />
             {order.terms.kind === "donation"
               ? "Donation verified · Thank you!"
-              : "Payment verified · Pro active"}
+              : "Payment verified · Premium active"}
           </div>
         ) : (
           <p>

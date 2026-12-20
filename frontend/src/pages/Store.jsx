@@ -45,7 +45,7 @@ function listed(plan) {
 }
 function channels(plan) {
   return Object.keys(methods).filter(
-    (k) => listed(plan)[k] && (k === "stars") === mini,
+    (k) => listed(plan)[k] && (mini ? k !== "nowpayments" : k !== "stars"),
   );
 }
 function remember(plan, provider) {
@@ -261,12 +261,12 @@ function PlanSummary({ plan, data, guest, open, buy, busy, error }) {
               <span>
                 {mini && !plan.offers?.stars && data.ready
                   ? me?.owner
-                    ? "Set a Stars price under Super Admin → Plans to offer this plan in Telegram."
-                    : "This plan isn’t available for purchase in Telegram."
+                    ? "Check the plan prices and payment setup in Super Admin."
+                    : "No payment methods are available for this plan right now."
                   : "Purchases for this plan are currently paused."}
               </span>
             </div>
-          ) : mini ? (
+          ) : mini && available.includes("stars") ? (
             !data.active ? (
               <button
                 className="start-stars"
@@ -309,6 +309,14 @@ function PlanSummary({ plan, data, guest, open, buy, busy, error }) {
               })}
             </div>
           ))}
+        {mini &&
+          !data.active &&
+          available.some((k) => k === "razorpay" || k === "binance") && (
+            <small className="billing-note">
+              <ShieldCheck />
+              Premium activates after payment verification.
+            </small>
+          )}
         {guest && available.length > 0 && (
           <small className="billing-note">
             <LockKeyhole />
@@ -351,7 +359,6 @@ export function Store({ data, guest = false, onOrder }) {
   const changed = data.revision !== seen;
   const dialog =
     sheet &&
-    !mini &&
     requested &&
     data.ready &&
     channels(requested).some((k) => requested.offers[k]) &&

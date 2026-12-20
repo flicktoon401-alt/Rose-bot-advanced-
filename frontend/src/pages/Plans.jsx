@@ -192,9 +192,9 @@ function PlanForm({ item, configured, ready, save, close, busy }) {
         <div>
           <h2>One-time prices</h2>
           <p>
-            Use whole Stars and standard currency amounts, such as 99.00 INR.
-            Stars are optional and only used in Telegram. Set INR for UPI or
-            USDT for Binance Pay on the website.
+            INR sets the UPI price and USDT sets the Binance Pay price. A Stars
+            price switches the Mini App to native invoices. Telegram requires
+            Stars for digital plans and may suspend bots that use other methods.
           </p>
         </div>
         <div className="plan-two">
@@ -220,9 +220,11 @@ function PlanForm({ item, configured, ready, save, close, busy }) {
               <small>
                 {id === "stars"
                   ? "Mini App"
-                  : configured[id]
-                    ? "Web · Configured"
-                    : "Web · Setup needed"}
+                  : !configured[id]
+                    ? "Setup needed"
+                    : id === "nowpayments" || rates.stars.trim()
+                      ? "Website"
+                      : "Mini App + Website"}
               </small>
             </label>
           ))}
@@ -363,8 +365,8 @@ function Manager({ data }) {
             <Star />
             <b>Mini App</b>
             <span>
-              {plans.filter((p) => data.channels?.[p.id]?.mini).length} priced
-              in Stars
+              {plans.filter((p) => data.channels?.[p.id]?.mini).length} with
+              checkout
             </span>
           </div>
           <div>
@@ -377,7 +379,7 @@ function Manager({ data }) {
           </div>
           <small>
             {plans.some((p) => p.state === "active")
-              ? "For web-only sales, leave Stars blank. Set INR for UPI and USDT for Binance Pay."
+              ? "Telegram requires Stars for digital plans. Other Mini App payment methods risk bot suspension."
               : "No published plans. Edit a draft, add a price and choose Active."}
           </small>
           <div className="shop-actions">
@@ -496,7 +498,9 @@ function Manager({ data }) {
                               ? "Setup needed"
                               : id === "stars"
                                 ? "Mini App"
-                                : "Website"}
+                                : id === "nowpayments" || p.prices.stars
+                                  ? "Website"
+                                  : "Mini App + Website"}
                         </b>
                         {!data.configured[id] && (
                           <small>

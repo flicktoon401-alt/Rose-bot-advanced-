@@ -11,11 +11,13 @@
 
 ## Web shop and Telegram
 
-For a web-only pass, set an INR price for UPI and a USDT price for Binance Pay. Leave Stars blank. Open **Preview checkout** in Super Admin to check the methods. **Copy link** copies a direct URL for the selected plan. Use **Copy shop link** for the entire catalog. The owner can preview checkout without creating an order.
+**Platform risk.** [Telegram’s developer terms, section 6.2](https://telegram.org/tos/bot-developers#6-2-digital-goods-and-services) require Stars for digital goods and services inside Telegram. Offering third-party payments for Premium in the Mini App conflicts with those terms and can result in restrictions or termination. Set a Stars price on each digital plan for native Telegram billing.
+
+The signed Mini App uses the plan’s Stars price when set. Otherwise the plan card shows UPI for configured INR prices and Binance Pay for configured USDT prices. NOWPayments is web-only. The owner sees a preview. Other eligible buyers can select a method, review the amount and request payment without a second login. QR display, Pay ID details and order status stay in Yuki. Authorize the actual transfer in the relevant payment app. Return to **Payments → Resume** to check an existing order.
+
+Open **Preview checkout** in Super Admin to check the methods. **Copy link** copies a direct URL for the selected plan. Use **Copy shop link** for the entire catalog. The owner can preview checkout without creating an order.
 
 On the independent website at `/pro`, the plan card shows each available payment method and its price before sign-in. Switch plans at the top when there are multiple offers. After selecting a method, sign in with Telegram, review the amount, then continue to generate a payment request. Reopening a plan link never creates an order automatically. Login, an active plan, current pricing, gateway configuration and eligibility are checked server-side. No session, order, merchant credentials or buyer information is exposed by the public catalog.
-
-Telegram requires [Stars for digital purchases](https://core.telegram.org/bots/payments-stars) inside the bot and Mini App. The Mini App shows benefits for every published plan. Plans with a Stars price have a button showing the exact amount. Web-only plans show their availability status without opening a payment sheet. There is no automatic conversion to Stars. The welcome keyboard and default command picker omit commercial shortcuts. Existing Telegram messages retain their original keyboards.
 
 For provider details see [Razorpay single-use QR codes](https://razorpay.com/docs/api/qr-codes/create/), [QR payment verification](https://razorpay.com/docs/api/qr-codes/fetch-payments/) and [Binance API index](https://developers.binance.com/en/docs/llms.txt).
 
@@ -32,11 +34,11 @@ Changes apply to new orders immediately without a redeploy. An outdated checkout
 | Channel | Price and server settings | Verification |
 | --- | --- | --- |
 | Telegram Mini App | 1–10,000 Stars | Signed Mini App session, Telegram invoice in XTR, pre-checkout and a matching Telegram payment receipt |
-| Web · Razorpay | INR from ₹1, `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` | Single-use fixed-amount UPI QR from Razorpay. Enable QR Codes in the merchant account. Only a captured, unrefunded UPI payment for that QR and exact INR amount qualifies. |
-| Web · Binance Pay | USDT from 1, `BINANCE_API_BASE`, `BINANCE_API_KEY`, `BINANCE_API_SECRET`, `BINANCE_PAY_ID` | A unique discount under one cent matches the incoming transfer. |
+| Mini App and web · Razorpay | INR from ₹1, `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` | Single-use fixed-amount UPI QR from Razorpay. Enable QR Codes in the merchant account. Only a captured, unrefunded UPI payment for that QR and exact INR amount qualifies. |
+| Mini App and web · Binance Pay | USDT from 1, `BINANCE_API_BASE`, `BINANCE_API_KEY`, `BINANCE_API_SECRET`, `BINANCE_PAY_ID` | A unique discount under one cent matches the incoming transfer. |
 | Web · NOWPayments | USD from $0.01, `NOWPAYMENTS_API_KEY`, `NOWPAYMENTS_COIN` | USD-quoted crypto payment. The default is usdttrc20. A finished payment must match its order, payment ID, quoted currency and amount, and cover the requested crypto amount. |
 
-Use the independent browser page `/pro` for web purchases with the same Telegram identity. The Mini App only offers [Telegram Stars](https://core.telegram.org/bots/payments-stars). Do not promote external payment methods inside the bot or Mini App.
+The same Telegram account can resume its UPI and Binance Pay orders in either interface. Stars receipts, including donations, appear in the Mini App.
 
 ## Binance Pay relay
 
@@ -46,14 +48,14 @@ The relay provides history only. Customers transfer the exact displayed six-deci
 
 ## Operations and support
 
-- Order status is rechecked from the server while checkout is open. A worker also checks pending and expired web orders from the previous three days in batches while the service is awake. Render Free can sleep. Reopen the checkout or use **Recheck** after a delay. A payment might arrive after checkout expiry. Avoid paying twice.
+- Order status is rechecked from the server while checkout is open. A worker also checks pending and expired gateway orders from the previous three days in batches while the service is awake. Render Free can sleep. Reopen the checkout or use **Recheck** after a delay. A payment might arrive after checkout expiry. Avoid paying twice.
 - The bot recovers missed Stars receipts using Telegram's transaction ledger. Telegram refund updates revoke the matching credit. The database prevents duplicate credits and recalculates entitlement from the remaining paid orders. Reconcile external disputes and refunds with the provider directly. These do not automatically revoke a completed pass. After verifying a full external refund, a trusted database operator can call the service-only `yuki_settle` function with the original order, receipt, buyer, provider, amount and currency and the refund flag set to true.
 - Users can send `/paysupport` with their order ID and a short description. Review requests by filtering the owner's audit log by `payment_support`. Respond to the affected customer directly. Never request an OTP, card PIN, wallet secret or Binance credentials.
 - `/leaderboard` is public. The standings combine earned XP across groups, with messages as a tiebreaker. Seven-day scores use UTC days. The page returns aliases and counts only. Changing JWT_SECRET changes the aliases and ends existing sessions. Before migration a cached backend fallback aggregates the existing stats. Apply the SQL migration before growing to large groups.
 
 ## Feature locks
 
-Open **Super Admin → Feature locks** at `/owner#features`. Each tool starts free. Select the tools to mark Pro and press **Save locks**. This policy applies across all groups. Publish an active plan first to ensure customers can subscribe. A Stars price enables Mini App checkout. Browser checkout requires a web price and merchant configuration. Published plans appear even when checkout is unavailable. Drafts and archives stay private.
+Open **Super Admin → Feature locks** at `/owner#features`. Each tool starts free. Select the tools to mark Pro and press **Save locks**. This policy applies across all groups. Publish an active plan first to ensure customers can subscribe. A Stars price selects native Mini App checkout. Browser checkout requires a web price and merchant configuration. Published plans appear even when checkout is unavailable. Drafts and archives stay private.
 
 Any paid, currently active pass unlocks the selected tools for the purchasing Telegram account. Group permissions remain required. The bot owner is exempt. The per-plan report limits, CSV and group reports remain separate benefits. Locking an editor limits future changes. Existing protections, scheduled jobs and saved replies continue to run for the group. Users can still cancel a scheduled job. The backend checks access in bot commands, PM settings, group API actions and backup imports. Preserve the private global `premium_locks` records in `mod_log` when pruning.
 

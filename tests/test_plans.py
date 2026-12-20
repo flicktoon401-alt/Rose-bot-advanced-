@@ -195,7 +195,8 @@ async def test_no_stars_web_store_and_order_validation(monkeypatch):
     assert shop["plans"][0]["offers"] == dict(
         razorpay=(19900, "INR"), binance=(240, "USDT")
     )
-    assert (await pro.offers_for(True, True))["plans"][0]["listed"] == {}
+    mini_shop = await pro.offers_for(True, True)
+    assert mini_shop == shop
     monkeypatch.setattr(pro, "access", AsyncMock(return_value=(True, None, None)))
     buyer = User(5, "Mina", "x")
     for provider, (amount, currency) in shop["plans"][0]["offers"].items():
@@ -217,18 +218,66 @@ async def test_no_stars_web_store_and_order_validation(monkeypatch):
             amount=amount,
             currency=currency,
         )
-        with pytest.raises(HTTPException) as denied:
-            await pro.purchase(payload, User(5, "Mina", "x", mini=True))
-        assert denied.value.status_code == 409
-        assert (await pro.purchase(payload, buyer))["amount"] == amount
-        billing.create.assert_awaited_once_with(
-            5, provider, (amount, currency), plan.terms()
-        )
+        for signed in (buyer, User(5, "Mina", "x", mini=True)):
+            billing.create.reset_mock()
+            assert (await pro.purchase(payload, signed))["amount"] == amount
+            billing.create.assert_awaited_once_with(
+                5, provider, (amount, currency), plan.terms()
+            )
+        monkeypatch.setattr(db, "one", AsyncMock(return_value=order))
+        monkeypatch.setattr(billing, "sync", AsyncMock(return_value=order))
+        assert (await pro.status(order["id"], signed))["state"] == "pending"
+        db.one.assert_awaited_once_with("yuki_orders", id=order["id"], user_id=5)
+        monkeypatch.setattr(db, "get", AsyncMock(return_value=[order]))
+        assert (await pro.summary(signed))["orders"][0]["id"] == order["id"]
+        assert provider in db.get.await_args.kwargs["provider"]
+        assert db.get.await_args.kwargs["user_id"] == "eq.5"
     monkeypatch.setattr(
         billing, "configured", lambda: dict(razorpay=True, binance=False)
     )
     entry = (await pro.web_store())["plans"][0]
     assert "binance" in entry["listed"] and set(entry["offers"]) == {"razorpay"}
+    assert (await pro.offers_for(True, True))["plans"][0] == entry
+
+
+@pytest.mark.asyncio
+async def test_mini_gateway_boundaries(monkeypatch):
+    plan = product(prices={"razorpay": 49900, "binance": 500, "nowpayments": 500})
+    catalog = plans.Catalog(revision="v2", plans=[plan])
+    monkeypatch.setattr(plans, "current", AsyncMock(return_value=catalog))
+    monkeypatch.setattr(
+        billing,
+        "configured",
+        lambda: dict(razorpay=True, binance=True, nowpayments=True),
+    )
+    monkeypatch.setattr(billing, "create", AsyncMock())
+    assert plan.offers(True) == {"razorpay": (49900, "INR"), "binance": (500, "USDT")}
+    assert "nowpayments" in plan.offers(False)
+    user = User(5, "Mina", "x", mini=True)
+    for provider, amount, currency in [
+        ("nowpayments", 500, "USD"),
+        ("stars", 75, "XTR"),
+        ("binance", 1, "USDT"),
+        ("razorpay", 49900, "USD"),
+    ]:
+        payload = pro.Purchase(
+            plan_id=plan.id,
+            revision="v2",
+            provider=provider,
+            amount=amount,
+            currency=currency,
+        )
+        with pytest.raises(HTTPException) as err:
+            await pro.purchase(payload, user)
+        assert err.value.status_code == 409
+    billing.create.assert_not_awaited()
+    monkeypatch.setattr(billing, "sync", AsyncMock())
+    for row in (None, {"provider": "nowpayments"}):
+        monkeypatch.setattr(db, "one", AsyncMock(return_value=row))
+        with pytest.raises(HTTPException) as err:
+            await pro.status(db.uid(), user)
+        assert err.value.status_code == 404
+    billing.sync.assert_not_awaited()
 
 
 def test_relay_validation(monkeypatch):

@@ -110,6 +110,13 @@ def exposed(order):
     }
 
 
+# Include native donation receipts and previous purchases in the same history.
+ORDER_PROVIDERS = {
+    True: ("razorpay", "binance", "stars"),
+    False: ("razorpay", "binance", "nowpayments"),
+}
+
+
 @router.get("/pro")
 async def summary(user: User = Depends(session)):
     ready, until, active = await access(user)
@@ -117,7 +124,7 @@ async def summary(user: User = Depends(session)):
         await db.get(
             "yuki_orders",
             user_id=f"eq.{user.id}",
-            provider="eq.stars" if user.mini else "neq.stars",
+            provider="in.(" + ",".join(ORDER_PROVIDERS[user.mini]) + ")",
             order="created_at.desc",
             limit=25,
         )
@@ -130,7 +137,9 @@ async def summary(user: User = Depends(session)):
         active=bool(active),
         terms=active,
         until=until,
-        orders=[exposed(o) for o in orders if (o["provider"] == "stars") == user.mini],
+        orders=[
+            exposed(o) for o in orders if o["provider"] in ORDER_PROVIDERS[user.mini]
+        ],
     )
 
 
@@ -140,12 +149,7 @@ async def offers_for(mini, ready):
     for item in catalog.plans:
         if item.state != "active":
             continue
-        listed = {
-            k: (n, plans.CURRENCIES[k])
-            for k, n in item.prices.model_dump().items()
-            if n and (k == "stars") == mini
-        }
-        # Show web-only plans as a benefits preview in Telegram, never advertise external providers there.
+        listed = item.listed(mini)
         if not listed and not mini:
             continue
         available.append(
@@ -210,7 +214,7 @@ async def purchase(data: Purchase, user: User = Depends(session)):
 @router.get("/pro/orders/{oid}")
 async def status(oid: UUID, user: User = Depends(session)):
     row = await db.one("yuki_orders", id=str(oid), user_id=user.id)
-    if not row or (row["provider"] == "stars") != user.mini:
+    if not row or row["provider"] not in ORDER_PROVIDERS[user.mini]:
         raise HTTPException(404, "Order not found.")
     try:
         return exposed(await billing.sync(row))

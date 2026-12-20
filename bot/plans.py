@@ -55,15 +55,25 @@ class Plan(Terms):
     def terms(self):
         return self.model_dump(exclude={"state", "prices"})
 
-    def offers(self, mini):
+    def listed(self, mini):
+        """Published amounts for a surface, independent of gateway health."""
         if self.state != "active":
             return {}
-        available = billing.configured()
+        providers = ("razorpay", "binance")
+        if not mini:
+            providers += ("nowpayments",)
+        elif self.prices.stars:
+            # Preserve explicitly priced native invoices on existing plans.
+            providers = ("stars",)
         return {
-            k: (n, CURRENCIES[k])
-            for k, n in self.prices.model_dump().items()
-            if n and available[k] and (k == "stars") == mini
+            key: (amount, CURRENCIES[key])
+            for key in providers
+            if (amount := getattr(self.prices, key))
         }
+
+    def offers(self, mini):
+        available = billing.configured()
+        return {k: v for k, v in self.listed(mini).items() if available.get(k)}
 
 
 class Catalog(Model):

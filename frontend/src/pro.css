@@ -99,9 +99,39 @@
   text-align: center;
   overflow-wrap: anywhere;
 }
-.checkout img {
-  width: 245px;
-  max-width: 100%;
+.checkout button.upi-image {
+  display: grid;
+  justify-items: center;
+  border: 1px solid #d8e4fa;
+  padding: 8px;
+  background: white;
+  width: min(100%, 264px);
+  gap: 5px;
+  color: #2459b7;
+  cursor: zoom-in;
+}
+.checkout .upi-image img {
+  width: 100%;
+  object-fit: contain;
+}
+.checkout button.upi-image.expanded {
+  width: 100%;
+  cursor: zoom-out;
+}
+.checkout .upi-image small {
+  color: inherit;
+}
+.veil:has(.checkout) {
+  z-index: 55;
+  background: #10193265;
+  backdrop-filter: blur(4px);
+}
+.dialog:has(.checkout) {
+  max-height: 93dvh;
+  overscroll-behavior: contain;
+}
+.checkout.stack {
+  gap: 13px;
 }
 .checkout .primary {
   align-self: center;

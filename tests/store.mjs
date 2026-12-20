@@ -34,7 +34,7 @@ const catalog = {
 };
 const first = catalog.plans[0];
 let account = "free",
-  mode = "none",
+  mode = "gateways",
   pay,
   requests = [];
 const errors = [];
@@ -68,7 +68,12 @@ await page.route("**/*", (route) => {
   if (path === "/api/store") return send(catalog);
   if (path === "/api/pro") {
     const mini = req.headers().authorization;
-    const rates = mode === "none" ? {} : { stars: [75, "XTR"] };
+    const rates =
+      mode === "none"
+        ? {}
+        : mode === "gateways"
+          ? first.offers
+          : { stars: [75, "XTR"] };
     const plan = mini ? { ...first, listed: rates, offers: rates } : first;
     const active = ["owner", "paid"].includes(account);
     const { offers, listed, ...terms } = plan;
@@ -96,7 +101,15 @@ await page.route("**/*", (route) => {
       checkout:
         j.provider === "stars"
           ? { invoice: "https://t.me/test-invoice" }
-          : { pay_id: "123456", usdt: "4.996666" },
+          : j.provider === "razorpay"
+            ? {
+                image:
+                  "data:image/svg+xml," +
+                  encodeURIComponent(
+                    '<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256"><text y="120">Test QR</text></svg>',
+                  ),
+              }
+            : { pay_id: "123456", usdt: "4.996666" },
     };
     return send(pay);
   }
@@ -130,6 +143,33 @@ async function checkLayout(name) {
 try {
   await visit();
   await checkLayout("premium-mini");
+  assert.equal(await page.locator(".channel-row").count(), 2);
+  assert.equal(await page.locator(".start-stars").count(), 0);
+  await click(".channel-row.razorpay");
+  await btn("Continue with UPI").click();
+  await page.locator(".upi-image img").waitFor();
+  assert.equal(await page.locator(".checkout a").count(), 0);
+  await click(".upi-image");
+  await page.locator(".upi-image.expanded").waitFor();
+  assert.equal(requests[0].amount, 49900);
+  assert.equal(requests[0].currency, "INR");
+  await page.evaluate(() => window.back());
+  await click(".channel-row.binance");
+  await btn("Continue with Binance Pay").click();
+  await page.getByText("Send exactly 4.996666 USDT").waitFor();
+  assert.equal(requests[1].amount, 500);
+  assert.equal(requests[1].currency, "USDT");
+  assert.equal(requests.length, 2);
+  assert.equal(page.url(), "https://local.test/app?page=premium");
+  assert.equal(page.context().pages().length, 1);
+  pay.state = "paid";
+  pay.checkout = {};
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await page.getByText("Payment verified · Premium active").waitFor();
+  await btn("Close").click();
+  requests.length = 0;
+  mode = "none";
+  await visit();
   assert.equal(
     await page
       .locator(".method-sheet,.channel-row,.start-stars,.pay-choice")
@@ -137,7 +177,7 @@ try {
     0,
   );
   assert(
-    !/UPI|Binance|payment method/i.test(
+    !/UPI|Binance|Choose payment method/i.test(
       await page.locator(".store").innerText(),
     ),
   );
@@ -163,14 +203,17 @@ try {
   assert.equal(requests.length, 1);
   assert.equal(requests[0].amount, 75);
   account = "paid";
-  mode = "none";
+  mode = "gateways";
   await visit();
   assert.equal(await page.locator(".start-stars,.pass-note").count(), 0);
   await page.locator(".pass-access").waitFor();
   account = "owner";
   await visit();
   await checkLayout("premium-own");
-  await page.getByText(/Set a Stars price/).waitFor();
+  await page.getByText("Payment preview").waitFor();
+  await click(".channel-row.binance");
+  await page.getByText(/Owner preview/).waitFor();
+  await btn("Close").click();
   account = "guest";
   await visit("/pro");
   await checkLayout("premium-web");
