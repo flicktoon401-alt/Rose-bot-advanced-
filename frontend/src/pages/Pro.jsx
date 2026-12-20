@@ -4,6 +4,9 @@ import { QRCodeSVG } from "qrcode.react";
 import {
   Trophy,
   Heart,
+  Crown,
+  Activity,
+  ReceiptText,
   Send,
   Download,
   Star,
@@ -576,41 +579,69 @@ function Reports({ terms }) {
   );
 }
 function Plan({ data }) {
-  const [order, view] = useState(null);
+  const [order, view] = useState(null),
+    [tab, setTab] = useState("plan");
   const { refresh } = useApp();
   return (
     <div className="stack pro-content">
-      <Store data={data} onOrder={view} />
-      <Reports key={data.terms?.id || "free"} terms={data.terms} />
-      {data.orders.length > 0 && (
-        <Box title="Payments & donations">
-          {data.orders.map((r) => (
-            <div className="order-row" key={r.id}>
-              <div>
-                <b>
-                  {r.terms.name}{" "}
-                  {r.terms.days > 0 && " · " + duration(r.terms.days)}
-                  <br />
-                  {price(r.amount, r.currency)} · {names[r.provider]}
-                </b>
-                <small>{date(r.created_at)}</small>
-                <small>{r.id}</small>
-              </div>
-              {["pending", "expired"].includes(r.state) ? (
-                <button onClick={() => view(r)}>
-                  {r.state === "pending" ? "Resume" : "Recheck"}
-                </button>
-              ) : (
-                <b>{pretty(r.state)}</b>
-              )}
-            </div>
-          ))}
-        </Box>
+      <div className="pass-nav" role="group" aria-label="Premium">
+        {[
+          [Crown, "plan", "Plan"],
+          [Activity, "activity", "Activity"],
+          [ReceiptText, "payments", "Payments"],
+        ].map(([Icon, key, label]) => (
+          <button
+            key={key}
+            aria-pressed={tab === key}
+            onClick={() => setTab(key)}
+          >
+            <Icon />
+            {label}
+          </button>
+        ))}
+      </div>
+      {tab === "plan" && <Store data={data} onOrder={view} />}
+      {tab === "activity" && (
+        <Reports key={data.terms?.id || "free"} terms={data.terms} />
       )}
-      <small>
-        Payment help · Send /paysupport and your order ID in your private chat
-        with Yuki.
-      </small>
+      {tab === "payments" && (
+        <>
+          {data.orders.length === 0 && (
+            <Box>
+              <Empty text="No payments or donations yet." />
+            </Box>
+          )}
+          {data.orders.length > 0 && (
+            <Box title="Payments & donations">
+              {data.orders.map((r) => (
+                <div className="order-row" key={r.id}>
+                  <div>
+                    <b>
+                      {r.terms.name}{" "}
+                      {r.terms.days > 0 && " · " + duration(r.terms.days)}
+                      <br />
+                      {price(r.amount, r.currency)} · {names[r.provider]}
+                    </b>
+                    <small>{date(r.created_at)}</small>
+                    <small>{r.id}</small>
+                  </div>
+                  {["pending", "expired"].includes(r.state) ? (
+                    <button onClick={() => view(r)}>
+                      {r.state === "pending" ? "Resume" : "Recheck"}
+                    </button>
+                  ) : (
+                    <b>{pretty(r.state)}</b>
+                  )}
+                </div>
+              ))}
+            </Box>
+          )}
+          <small>
+            Payment help · Send /paysupport and your order ID in your private
+            chat with Yuki.
+          </small>
+        </>
+      )}
       {order && (
         <Checkout
           order={order}

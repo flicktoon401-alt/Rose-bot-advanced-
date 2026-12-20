@@ -548,7 +548,10 @@ function App() {
                 {me.name[0]}
               </button>
             </header>
-            <article key={page + id}>
+            <article
+              className={page === 12 ? "pass-page" : undefined}
+              key={page + id}
+            >
               {page !== 0 && page < 10 && (
                 <div className="heading">
                   <div>

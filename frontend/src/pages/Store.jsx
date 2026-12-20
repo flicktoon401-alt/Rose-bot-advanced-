@@ -1,18 +1,17 @@
+import IceCrown from "../components/IceCrown";
+import Benefits from "../components/Benefits";
 import React, { useState, useEffect, useRef } from "react";
 import {
   ArrowRight,
   ArrowUpRight,
   BadgeCheck,
-  CalendarDays,
   Check,
   ChevronRight,
   CircleAlert,
   Coins,
   Crown,
-  Download,
-  ChartColumn,
-  History,
   LockKeyhole,
+  Info,
   QrCode,
   ShieldCheck,
   Star,
@@ -42,7 +41,7 @@ function duration(n) {
   return n + (n === 1 ? " day" : " days");
 }
 function listed(plan) {
-  return plan.listed || plan.offers;
+  return plan.listed || plan.offers || {};
 }
 function channels(plan) {
   return Object.keys(methods).filter(
@@ -130,9 +129,8 @@ function BillingChoice({
   buy,
 }) {
   const { me } = useApp();
-  const choices = channels(plan);
-  const ready = choices.filter((k) => plan.offers[k] && data.ready);
-  const chosen = ready.includes(provider);
+  const choices = channels(plan).filter((k) => plan.offers[k] && data.ready);
+  const chosen = choices.includes(provider);
   return (
     <>
       <div className="chosen-plan">
@@ -146,14 +144,13 @@ function BillingChoice({
       </div>
       <div className="method-options">
         {choices.map((k) => {
-          const [name, note, Icon] = methods[k],
-            enabled = ready.includes(k);
+          const [name, note, Icon] = methods[k];
           return (
             <button
               key={k}
               className={"pay-choice " + k}
               aria-pressed={provider === k}
-              disabled={!enabled || busy}
+              disabled={busy}
               onClick={() => select(k)}
             >
               <span className="method-icon">
@@ -161,7 +158,7 @@ function BillingChoice({
               </span>
               <span className="method-name">
                 <b>{name}</b>
-                <small>{enabled ? note : "Temporarily unavailable"}</small>
+                <small>{note}</small>
               </span>
               <strong>{price(...listed(plan)[k])}</strong>
               <i>{provider === k && <Check />}</i>
@@ -169,70 +166,56 @@ function BillingChoice({
           );
         })}
       </div>
-      {!ready.length ? (
-        <p className="method-info">
-          {mini && !choices.length
-            ? "This plan has no Stars price. Purchases in Telegram require Telegram Stars."
-            : "Payment is unavailable for this plan. Try another plan or check back later."}
-        </p>
+      {provider === "binance" && (
+        <small className="method-hint">
+          The next screen shows a unique six-decimal amount, discounted by less
+          than 0.01 USDT. Send that exact amount using Binance Pay.
+        </small>
+      )}
+      {data.active ? (
+        <div className="method-info">
+          <BadgeCheck />
+          <div>
+            {me?.owner
+              ? "Owner preview · Your account already has full access. Customers can choose a method above to pay."
+              : "You already have access until " + date(data.until) + "."}
+          </div>
+        </div>
+      ) : guest ? (
+        <div className="checkout-login">
+          {chosen ? (
+            <>
+              <small>
+                Sign in to review your payment for{" "}
+                {price(...plan.offers[provider])}. Use the Telegram account that
+                should receive Pro.
+              </small>
+              <TelegramLogin />
+            </>
+          ) : (
+            <small>Select a payment method to continue.</small>
+          )}
+        </div>
       ) : (
         <>
-          {provider === "binance" && (
-            <small className="method-hint">
-              The next screen shows a unique six-decimal amount, discounted by
-              less than 0.01 USDT. Send that exact amount using Binance Pay.
-            </small>
-          )}
-          {data.active ? (
-            <div className="method-info">
-              <BadgeCheck />
-              <div>
-                {me?.owner
-                  ? "Owner preview · Your account already has full access. Customers can choose a method above to pay."
-                  : "You already have access until " + date(data.until) + "."}
-              </div>
+          {chosen && (
+            <div className="checkout-total">
+              <span>Plan price</span>
+              <b>{price(...plan.offers[provider])}</b>
             </div>
-          ) : guest ? (
-            <div className="checkout-login">
-              {chosen ? (
-                <>
-                  <small>
-                    Sign in to review your payment for{" "}
-                    {price(...plan.offers[provider])}. Use the Telegram account
-                    that should receive Pro.
-                  </small>
-                  <TelegramLogin />
-                </>
-              ) : (
-                <small>Select a payment method to continue.</small>
-              )}
-            </div>
-          ) : (
-            <>
-              {chosen && (
-                <div className="checkout-total">
-                  <span>Plan price</span>
-                  <b>{price(...plan.offers[provider])}</b>
-                </div>
-              )}
-              <button
-                className="pay-next"
-                disabled={busy || !chosen}
-                onClick={buy}
-              >
-                <LockKeyhole />
-                {busy
-                  ? "Creating order…"
-                  : chosen
-                    ? "Continue with " + methods[provider][0]
-                    : "Choose a payment method"}
-                <ArrowRight />
-              </button>
-              <small className="security-line">
-                <ShieldCheck /> Access starts after payment verification.
-              </small>
-            </>
           )}
+          <button className="pay-next" disabled={busy || !chosen} onClick={buy}>
+            <LockKeyhole />
+            {busy
+              ? "Creating order…"
+              : chosen
+                ? "Continue with " + methods[provider][0]
+                : "Choose a payment method"}
+            <ArrowRight />
+          </button>
+          <small className="security-line">
+            <ShieldCheck /> Access starts after payment verification.
+          </small>
         </>
       )}
       {error && (
@@ -243,18 +226,136 @@ function BillingChoice({
     </>
   );
 }
+function PlanSummary({ plan, data, guest, open, buy, busy, error }) {
+  const { me } = useApp();
+  const available = channels(plan).filter(
+    (k) => data.ready && plan.offers?.[k],
+  );
+  const name = /^yuki\b/i.test(plan.name) ? plan.name : "Yuki " + plan.name;
+  const active = data.active && !me?.owner;
+  return (
+    <section className="snow-pass">
+      <div className="pass-art">
+        <IceCrown />
+      </div>
+      <div className="pass-copy">
+        <h1>{name}</h1>
+        <p>
+          {duration(plan.days)} of access {active ? "" : " · No auto-renewal"}
+        </p>
+        {plan.description && (
+          <p className="pass-description">{plan.description}</p>
+        )}
+        {data.active && (
+          <div className="pass-access">
+            <BadgeCheck />
+            {data.until
+              ? "Active until " + date(data.until)
+              : "Owner access · All features included"}
+          </div>
+        )}
+        {!active &&
+          (!available.length ? (
+            <div className="pass-note">
+              <Info />
+              <span>
+                {mini && !plan.offers?.stars && data.ready
+                  ? me?.owner
+                    ? "Set a Stars price under Super Admin → Plans to offer this plan in Telegram."
+                    : "This plan isn’t available for purchase in Telegram."
+                  : "Purchases for this plan are currently paused."}
+              </span>
+            </div>
+          ) : mini ? (
+            !data.active ? (
+              <button
+                className="start-stars"
+                disabled={busy}
+                onClick={() => buy(plan, "stars")}
+              >
+                <Star />
+                {busy
+                  ? "Preparing invoice…"
+                  : "Continue for " + price(...plan.offers.stars)}
+              </button>
+            ) : (
+              <div className="pass-note">
+                <Star />
+                {price(...plan.offers.stars)} for members
+              </div>
+            )
+          ) : (
+            <div className="pay-methods">
+              <h2>
+                {data.active ? "Payment preview" : "Choose payment method"}
+              </h2>
+              {available.map((k) => {
+                const [method, , Icon] = methods[k];
+                return (
+                  <button
+                    key={k}
+                    className={"channel-row " + k}
+                    onClick={() => open(plan, k)}
+                    aria-haspopup="dialog"
+                  >
+                    <span className="method-icon">
+                      <Icon />
+                    </span>
+                    <b>{method}</b>
+                    <strong>{price(...plan.offers[k])}</strong>
+                    <ChevronRight />
+                  </button>
+                );
+              })}
+            </div>
+          ))}
+        {guest && available.length > 0 && (
+          <small className="billing-note">
+            <LockKeyhole />
+            Sign in with Telegram after choosing a method.
+          </small>
+        )}
+        {!mini && me?.owner && (
+          <a className="manage-prices" href="/owner#plans">
+            Manage plans <ArrowUpRight />
+          </a>
+        )}
+        {error && (
+          <div className="inline-issue" role="alert">
+            {error}
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}
+
 export function Store({ data, guest = false, onOrder }) {
   const { me, refresh } = useApp();
   const query = new URLSearchParams(location.search);
-  const [id, pick] = useState(() =>
-    location.pathname === "/pro" ? query.get("plan") : null,
-  );
-  const [choice, choose] = useState(() => query.get("method"));
+  const web = location.pathname === "/pro";
+  const plans = data.plans;
+  const [id, pick] = useState(() => (web ? query.get("plan") : null));
+  const [sheet, show] = useState(() => web && !!query.get("plan"));
+  const [choice, choose] = useState(() => (web ? query.get("method") : null));
   const [busy, setBusy] = useState(false),
     [error, fail] = useState("");
-  const selected = data.plans.find((p) => p.id === id);
+  const requested = plans.find((p) => p.id === id);
+  const primary =
+    data.active && !me?.owner
+      ? data.terms
+      : requested ||
+        plans.find((p) => channels(p).some((k) => p.offers[k])) ||
+        plans[0];
   const [seen, rev] = useState(data.revision);
   const changed = data.revision !== seen;
+  const dialog =
+    sheet &&
+    !mini &&
+    requested &&
+    data.ready &&
+    channels(requested).some((k) => requested.offers[k]) &&
+    (!data.active || me?.owner);
   useEffect(() => {
     if (changed) {
       choose(null);
@@ -263,33 +364,48 @@ export function Store({ data, guest = false, onOrder }) {
         fail("The available plans changed. Please review the updated price.");
     }
   }, [changed, id, data.revision]);
-  function open(plan) {
-    const key = plan?.id || null;
-    pick(key);
-    choose(null);
+  function open(plan, method = null) {
+    pick(plan.id);
+    choose(method);
     fail("");
     rev(data.revision);
-    remember(key, null);
+    remember(plan.id, method);
+    show(true);
+  }
+  function close() {
+    show(false);
+    choose(null);
+    fail("");
+    remember(null, null);
   }
   function select(k) {
     choose(k);
     fail("");
     remember(id, k);
   }
-  async function buy() {
-    if (!selected || !choice || busy || guest || data.active || changed) return;
-    const [amount, currency] = selected.offers[choice];
+  async function buy(plan, provider) {
+    if (
+      !plan?.offers[provider] ||
+      busy ||
+      guest ||
+      data.active ||
+      changed ||
+      !data.ready ||
+      !channels(plan).includes(provider)
+    )
+      return;
+    const [amount, currency] = plan.offers[provider];
     setBusy(true);
     fail("");
     try {
       const order = await api("/pro/orders", {
-        provider: choice,
-        plan_id: id,
+        provider,
+        plan_id: plan.id,
         revision: data.revision,
         amount,
         currency,
       });
-      open(null);
+      close();
       onOrder(order);
       refresh();
     } catch (e) {
@@ -303,143 +419,77 @@ export function Store({ data, guest = false, onOrder }) {
   }
   return (
     <div className="store">
-      <div className="pass-banner">
-        <div className="contours" aria-hidden="true">
-          {Array.from({ length: 16 }, (_, i) => (
-            <i key={i} style={{ "--n": i }} />
-          ))}
-        </div>
-        <div className="pass-brand">
-          <Crown /> YUKI PRO
-        </div>
-        <h1>{data.active ? "Premium access" : "Choose your plan"}</h1>
-        <p>
-          {data.active
-            ? data.until
-              ? data.terms.name + " · Active until " + date(data.until)
-              : "Full access is included with your owner account."
-            : "One payment for your Telegram account. No automatic renewal."}
-        </p>
-        {me?.owner && !mini && (
-          <a href="/owner#plans">
-            Manage plans <ArrowUpRight />
-          </a>
-        )}
-      </div>
-      {data.plans.length > 0 && (
-        <div className="store-heading">
-          <h2>{data.active ? "Published plans" : "Membership options"}</h2>
-          <span>
-            {data.plans.length} {data.plans.length === 1 ? "plan" : "plans"}
-          </span>
-        </div>
-      )}
-      <div className="membership-list">
-        {data.plans.map((p, index) => {
-          const available = channels(p);
-          const valid = available.some((k) => p.offers[k]) && data.ready;
-          return (
+      {plans.length > 1 && (!data.active || me?.owner) && (
+        <div
+          className="plan-switch"
+          role="group"
+          aria-label="Select membership"
+        >
+          {plans.map((p) => (
             <button
               key={p.id}
-              className={"membership shade-" + (index % 3)}
-              onClick={() => open(p)}
-              aria-haspopup="dialog"
+              aria-pressed={primary.id === p.id}
+              onClick={() => {
+                close();
+                pick(p.id);
+              }}
+              disabled={busy}
             >
-              <span className="tier-head">
-                <span className="tier-glyph">
-                  <CalendarDays />
-                </span>
-                <span className="tier-title">
-                  <b>{p.name}</b>
-                  <small>{duration(p.days)} of access</small>
-                </span>
-                <ChevronRight />
-              </span>
-              {p.description && (
-                <span className="tier-description">{p.description}</span>
-              )}
-              <span className="tier-benefits">
-                <span>
-                  <History />
-                  {duration(p.history_days)} of activity history
-                </span>
-                {p.groups && (
-                  <span>
-                    <ChartColumn />
-                    Group reports for admins
-                  </span>
-                )}
-                {p.csv && (
-                  <span>
-                    <Download />
-                    CSV exports
-                  </span>
-                )}
-              </span>
-              <span className="tier-prices">
-                {available.map((k) => (
-                  <span key={k}>
-                    {methods[k][0]} <b>{price(...listed(p)[k])}</b>
-                  </span>
-                ))}
-              </span>
-              <span className="tier-action">
-                {!valid
-                  ? mini && !available.length
-                    ? "No Stars price · View details"
-                    : "Checkout unavailable · Details"
-                  : data.active
-                    ? "Preview payment methods"
-                    : "Choose payment method"}
-                <ArrowRight />
-              </span>
+              {p.name}
+              <small>{duration(p.days)}</small>
             </button>
-          );
-        })}
-      </div>
-      {!data.plans.length && (
-        <div className="empty-shop">
-          <CalendarDays />
-          <h2>No plans available here yet</h2>
-          <p>
-            {me?.owner && !mini
-              ? "Publish a plan with a web price under Manage plans."
-              : "There are no plans for sale right now. Check back later."}
-          </p>
+          ))}
         </div>
       )}
-      {id && !selected && (
+      {id && !requested && (
         <div className="inline-issue">
           <CircleAlert /> This plan is no longer available.{" "}
-          <button onClick={() => open(null)}>Dismiss</button>
+          <button
+            onClick={() => {
+              close();
+              pick(null);
+            }}
+          >
+            Dismiss
+          </button>
         </div>
       )}
-      {!!data.premium_tools?.length && (
-        <details className="premium-list">
-          <summary>
-            Included in every plan · {data.premium_tools.length} tools
-          </summary>
-          <div>
-            {data.premium_tools.map((v) => (
-              <span key={v}>
-                <Check />
-                {v}
-              </span>
-            ))}
-          </div>
-        </details>
+      {primary ? (
+        <div className="pass-layout">
+          <PlanSummary
+            plan={primary}
+            data={data}
+            guest={guest}
+            open={open}
+            buy={buy}
+            busy={busy}
+            error={!dialog ? error : ""}
+          />
+          <Benefits
+            key={primary.id}
+            plan={primary}
+            tools={data.premium_tools}
+          />
+        </div>
+      ) : (
+        <div className="empty-shop">
+          <IceCrown />
+          <h1>Yuki Premium</h1>
+          <p>There are no plans for sale right now.</p>
+          {me?.owner && !mini && <a href="/owner#plans">Manage plans</a>}
+        </div>
       )}
-      {selected && (
-        <Sheet busy={busy} close={() => open(null)}>
+      {dialog && (
+        <Sheet busy={busy} close={close}>
           <BillingChoice
-            plan={selected}
+            plan={requested}
             provider={changed ? null : choice}
             select={select}
             data={data}
             guest={guest}
             busy={busy}
             error={error}
-            buy={buy}
+            buy={() => buy(requested, choice)}
           />
         </Sheet>
       )}

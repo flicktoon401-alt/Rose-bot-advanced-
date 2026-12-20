@@ -1,20 +1,14 @@
 .shop-public {
-  padding: 0 5% 50px;
-  background: #f5f7fc;
+  padding: 0 5% 55px;
+  background: #f4f7fc;
 }
 .shop-wrap,
 .pro-content {
-  max-width: 1020px;
+  max-width: 960px;
   margin: auto;
 }
 .shop-top,
 .shop-top a,
-.pass-brand,
-.pass-banner a,
-.store-heading,
-.tier-head,
-.tier-benefits > span,
-.tier-action,
 .shop-wrap footer,
 .sheet-title,
 .chosen-plan,
@@ -31,18 +25,11 @@
 }
 .shop-top,
 .sheet-title,
-.store-heading,
-.checkout-total,
-.tier-action {
+.checkout-total {
   justify-content: space-between;
 }
 .shop-top {
   min-height: 78px;
-}
-.shop-top a {
-  font-weight: 650;
-  font-size: 14px;
-  gap: 4px;
 }
 .shop-wrap footer,
 .security-line {
@@ -51,125 +38,6 @@
   margin: 26px 0;
   font-size: 12px;
 }
-.store {
-  display: grid;
-  gap: 17px;
-}
-.pass-banner {
-  padding: 30px 34px;
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  border-radius: 23px;
-  color: #fff;
-  background:
-    radial-gradient(ellipse at 80% 180%, #9c88fa 0%, transparent 47%),
-    linear-gradient(107deg, #121e4a, #293d92 66%, #5752cb);
-}
-.pass-banner .pass-brand {
-  font-size: 11px;
-  font-weight: 750;
-  letter-spacing: 0.15em;
-  gap: 7px;
-  color: #dee5ff;
-  margin-bottom: 16px;
-}
-.pass-brand svg.lucide {
-  color: #ffe0a0;
-  fill: #ffd99622;
-  width: 20px;
-  height: 20px;
-}
-.pass-banner h1 {
-  font-size: clamp(26px, 3vw, 35px);
-  letter-spacing: -0.045em;
-  font-weight: 700;
-}
-.pass-banner p {
-  color: #e2eaff;
-  margin: 9px 0 0;
-  max-width: 76%;
-  font-size: 14px;
-}
-.pass-banner a {
-  font-size: 13px;
-  font-weight: 650;
-  display: inline-flex;
-  color: #fff;
-  margin-top: 13px;
-}
-.contours {
-  position: absolute;
-  right: -55px;
-  top: 56%;
-  width: 38%;
-  height: 220px;
-  z-index: -1;
-  transform: rotate(-32deg);
-  pointer-events: none;
-}
-.contours i {
-  position: absolute;
-  inset: 0;
-  border: 1.2px solid #c4edff60;
-  border-radius: 36% 62% 46% 32%;
-  transform: translateY(calc(var(--n) * -6px)) rotate(calc(var(--n) * 5deg));
-}
-.store-heading {
-  margin-top: 6px;
-}
-.store .store-heading h2 {
-  font-size: 18px;
-  font-weight: 690;
-}
-.store-heading > span {
-  color: var(--muted);
-  font-size: 13px;
-}
-.membership-list {
-  display: grid;
-  gap: 16px;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 293px), 1fr));
-}
-.membership-list:empty {
-  display: none;
-}
-button.membership {
-  --hue: #3455c9;
-  --tint: #e9efff;
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  justify-content: flex-start;
-  white-space: normal;
-  padding: 22px 21px 17px;
-  text-align: left;
-  min-width: 0;
-  gap: 0;
-  color: var(--ink);
-  background: white;
-  border: 1px solid #dde4f0;
-  box-shadow: 0 3px 7px #283a6607;
-  border-radius: 19px;
-  overflow-wrap: anywhere;
-}
-button.membership.shade-1 {
-  --hue: #7340c7;
-  --tint: #f2eaff;
-}
-button.membership.shade-2 {
-  --hue: #007565;
-  --tint: #ddf8f1;
-}
-button.membership:hover,
-button.membership:focus-visible {
-  border-color: var(--hue);
-  box-shadow: 0 5px 16px #111d4210;
-}
-.tier-head {
-  gap: 13px;
-}
-.tier-glyph,
 .method-icon,
 .chosen-plan > span {
   display: grid;
@@ -177,103 +45,486 @@ button.membership:focus-visible {
   width: 45px;
   height: 45px;
   border-radius: 14px;
-  background: var(--tint);
-  color: var(--hue);
   flex: none;
 }
-.tier-glyph svg.lucide,
 .method-icon svg.lucide,
 .chosen-plan svg.lucide {
   width: 23px;
   height: 23px;
   stroke-width: 1.9;
 }
-.tier-title {
-  min-width: 0;
-  flex: 1;
-}
-.tier-title b {
-  display: block;
-  font-size: 19px;
-  letter-spacing: -0.025em;
-  line-height: 1.25;
-}
-.tier-title small,
 .method-name small,
 .chosen-plan small {
   display: block;
   font-weight: 500;
   margin-top: 3px;
 }
-.tier-head > svg {
-  color: var(--muted);
-}
-.tier-description {
-  margin-top: 14px;
-  color: var(--text);
-  font-weight: 450;
-  line-height: 1.55;
-}
-.tier-benefits {
+.store {
   display: grid;
-  gap: 10px;
-  margin: 18px 0;
+  gap: 15px;
+  min-width: 0;
+  --blue: #3055ca;
+  --slate: #526885;
+}
+.community article.pass-page {
+  padding-top: 17px;
+}
+.pass-nav,
+.plan-switch {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  border-radius: 15px;
+  padding: 4px;
+  background: #e6ecf6;
+  align-self: center;
+  width: min(100%, 460px);
+}
+.pass-nav button,
+.plan-switch button {
+  flex: 1;
+  border: 0;
+  min-width: 0;
+  gap: 6px;
+  font-weight: 600;
+  font-size: 13px;
+  background: transparent;
+  border-radius: 12px;
+  padding: 8px 9px;
+  color: #536786;
+}
+.pass-nav button[aria-pressed="true"],
+.plan-switch button[aria-pressed="true"] {
+  background: #fff;
+  color: var(--blue, #3055ca);
+  box-shadow:
+    0 1px 4px #14294c16,
+    0 2px 7px #14294c08;
+}
+.pass-nav button[aria-pressed="true"] svg {
+  fill: #628dff26;
+}
+.plan-switch {
+  width: 100%;
+  justify-self: center;
+  overflow-x: auto;
+}
+.plan-switch button {
+  flex-direction: column;
+  min-width: max-content;
+  gap: 1px;
+}
+.plan-switch button small {
+  font-size: 11px;
+}
+.pass-layout {
+  display: grid;
+  gap: 26px;
+  align-items: start;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.09fr);
+}
+.snow-pass,
+.tool-list,
+.empty-shop {
+  min-width: 0;
+  border-radius: 24px;
+  overflow: hidden;
+  background: white;
+  box-shadow:
+    0 5px 18px #31468806,
+    0 1px 2px #24336406;
+  border: 1px solid #dce5f2;
+}
+.snow-pass {
+  position: relative;
+  text-align: center;
+  isolation: isolate;
+  background: linear-gradient(180deg, #dfedff 0%, white 226px);
+}
+.pass-art {
+  height: 162px;
+  position: relative;
+  display: grid;
+  place-items: center;
+  isolation: isolate;
+}
+.pass-art:before {
+  content: "";
+  position: absolute;
+  z-index: -2;
+  inset: 0 0 -52px;
+  background:
+    radial-gradient(ellipse at 90% 0%, #c7c7ff, transparent 59%),
+    radial-gradient(ellipse at 4% 3%, #b4eeff, transparent 59%),
+    radial-gradient(ellipse at 50% 36%, #fff, #ffffff14 64%);
+  mask-image: linear-gradient(black 0%, transparent 95%);
+}
+.pass-art:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: repeating-radial-gradient(
+    ellipse at 52% 132%,
+    transparent 0px,
+    transparent 18px,
+    #ffffff9e 19px,
+    #ffffff9e 19.5px,
+    transparent 21px,
+    transparent 39px
+  );
+  opacity: 0.78;
+  mask-image: linear-gradient(transparent, black 48%, transparent);
+}
+.ice-crown {
+  display: block;
+  width: 270px;
+  max-width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.ice-float {
+  animation: glide 5s ease-in-out infinite;
+  transform-origin: center;
+}
+@keyframes glide {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ice-float {
+    animation: none;
+  }
+}
+.pass-copy {
+  padding: 0 24px 23px;
+  overflow-wrap: anywhere;
+}
+.pass-copy h1,
+.empty-shop h1 {
+  font-size: clamp(27px, 3.5vw, 34px);
+  line-height: 1.15;
+  font-weight: 760;
+  letter-spacing: -0.041em;
+  color: #132449;
+}
+.pass-copy p {
+  margin: 8px 0 0;
+  font-size: 14px;
+  color: var(--slate);
+}
+.pass-copy .pass-description {
+  white-space: pre-wrap;
+  font-size: 13px;
+}
+.pass-note,
+.pass-access {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
   font-size: 13px;
   font-weight: 500;
-  color: var(--text);
+  padding: 13px 15px;
+  line-height: 1.45;
+  border-radius: 14px;
+  margin-top: 18px;
+  text-align: left;
+  background: #f2f5fb;
+  color: #495f81;
 }
-.tier-benefits svg {
-  color: var(--hue);
+.pass-access {
+  color: #08684b;
+  background: #e3f8f0;
 }
-.tier-prices {
+.pass-access + .pass-note {
+  margin-top: 9px;
+}
+.pass-note svg {
+  color: #5070b8;
+}
+.start-stars {
+  background: linear-gradient(105deg, #2469da, #524adf);
+  color: white;
+  padding: 15px 18px;
+  border: none;
+  border-radius: 16px;
+  box-shadow:
+    inset 0 1px #ffffff50,
+    0 5px 12px #2c60d529;
+  width: 100%;
+  margin-top: 20px;
+  font-size: 16px;
+  white-space: normal;
+}
+.start-stars:hover {
+  background: #284fd4;
+}
+.start-stars svg.lucide {
+  width: 22px;
+  height: 22px;
+  color: #ffea92;
+  fill: #ffd752;
+  stroke-width: 1.5;
+}
+.benefit-heading,
+.tool-entry,
+.channel-row,
+.billing-note,
+.manage-prices {
   display: flex;
-  flex-wrap: wrap;
-  gap: 7px;
-  margin-top: auto;
-  padding-bottom: 16px;
-}
-.tier-prices:empty {
-  padding: 0;
-}
-.tier-prices > span {
-  display: inline-flex;
   align-items: center;
+  gap: 12px;
+}
+.benefit-heading {
+  justify-content: space-between;
+  margin: 1px 2px 12px;
+}
+.community .benefit-heading h2 {
+  font-size: 19px;
+  letter-spacing: -0.03em;
+  font-weight: 700;
+}
+.benefit-heading > span {
+  font-size: 12px;
+  font-weight: 600;
+  color: #55698a;
+}
+.tool-list {
+  padding: 0 19px;
+  border-radius: 21px;
+}
+.tool-entry {
+  gap: 14px;
+  padding: 16px 0;
+  border-bottom: 1px solid #e8edf5;
+}
+.tool-entry:last-child {
+  border: 0;
+}
+.tool-entry > span {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border-radius: 15px;
+  color: var(--tone);
+  background: var(--tint);
+}
+.kind-0 {
+  --tone: #335fdd;
+  --tint: #e5edff;
+}
+.kind-1 {
+  --tone: #b84e9b;
+  --tint: #ffebf9;
+}
+.kind-2 {
+  --tone: #6444cd;
+  --tint: #f0eaff;
+}
+.kind-3 {
+  --tone: #008674;
+  --tint: #dbf7f0;
+}
+.kind-4 {
+  --tone: #b55d11;
+  --tint: #fff0d9;
+}
+.tool-entry svg.lucide {
+  width: 23px;
+  height: 23px;
+  stroke-width: 1.9;
+  fill: color-mix(in srgb, var(--tone) 9%, transparent);
+}
+.tool-entry b {
+  display: block;
+  color: #152649;
+  font-size: 15px;
+  font-weight: 670;
+  letter-spacing: -0.016em;
+}
+.tool-entry small {
+  display: block;
+  margin-top: 2px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--slate);
+}
+.tool-list button {
+  width: 100%;
+  padding: 15px 0;
+  color: var(--blue);
+  border: none;
+  background: transparent;
+  font-size: 14px;
+  font-weight: 640;
+}
+.tool-list button:hover,
+.manage-prices:hover {
+  color: #0c399d;
+}
+.tool-list button[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+.benefits-note {
+  display: block;
+  text-align: center;
+  font-size: 12px;
+  margin: 14px auto 0;
+}
+.pay-methods {
+  text-align: left;
+  margin-top: 23px;
+}
+.community .pay-methods h2 {
+  font-size: 14px;
+  color: #485b77;
+  font-weight: 590;
+  letter-spacing: -0.01em;
+}
+.channel-row {
+  padding: 12px;
+  width: 100%;
+  margin-top: 10px;
+  border-color: #dce4f2;
+  border-radius: 15px;
+  gap: 10px;
+  text-align: left;
+  min-height: 64px;
+  white-space: normal;
+}
+.channel-row b {
+  font-size: 15px;
+  color: #16264a;
+}
+.channel-row strong {
+  font-size: 15px;
+  margin-left: auto;
+  text-align: right;
+  max-width: 44%;
+  overflow-wrap: anywhere;
+}
+.channel-row > svg {
+  color: #7589a9;
+}
+.channel-row:hover {
+  background: #f5f7ff;
+  border-color: #7ea3ef;
+}
+.billing-note,
+.manage-prices {
+  justify-content: center;
   gap: 6px;
-  color: var(--muted);
-  padding: 7px 10px;
-  background: #f4f6fb;
-  border-radius: 9px;
+  margin: 18px auto 0;
+}
+.billing-note {
   font-size: 12px;
 }
-.tier-prices b {
-  color: var(--ink);
-  font-size: 14px;
+.billing-note svg.lucide {
+  width: 14px;
+  height: 14px;
 }
-.tier-action {
-  border-top: 1px solid var(--line);
-  padding: 16px 0 0;
-  font-weight: 680;
-  font-size: 14px;
-  color: var(--hue);
-}
-.tier-action svg {
-  transition: transform 0.22s;
-}
-.membership:hover .tier-action svg {
-  transform: translateX(4px);
+.manage-prices {
+  font-weight: 620;
+  font-size: 13px;
 }
 .empty-shop {
-  padding: 40px 20px;
-  background: white;
-  border: 1px solid var(--line);
+  padding: 16px;
   text-align: center;
-  border-radius: 18px;
+  display: grid;
+  justify-items: center;
 }
-.empty-shop svg.lucide {
-  width: 34px;
-  height: 34px;
-  margin: 0 auto 14px;
-  color: #6471c2;
+.empty-shop .ice-crown {
+  height: 144px;
+}
+@media (max-width: 1150px) {
+  .pass-layout {
+    gap: 16px;
+  }
+}
+@media (max-width: 800px), (min-width: 1024px) and (max-width: 1100px) {
+  .pass-layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 21px;
+  }
+  .pass-layout,
+  .empty-shop {
+    width: 100%;
+    justify-self: center;
+    max-width: 540px;
+  }
+  .pass-art {
+    height: 133px;
+  }
+  .ice-crown {
+    width: 224px;
+  }
+  .pass-copy {
+    padding: 0 17px 17px;
+  }
+  .pass-copy p {
+    font-size: 13px;
+  }
+  .pass-note,
+  .pass-access {
+    margin-top: 15px;
+    font-size: 12px;
+    padding: 12px 13px;
+  }
+  .tool-entry {
+    padding: 14px 0;
+    gap: 12px;
+  }
+  .tool-list {
+    padding: 0 15px;
+  }
+  .tool-entry small {
+    font-size: 12.5px;
+  }
+  .community .benefit-heading h2 {
+    font-size: 18px;
+  }
+  .shop-wrap {
+    max-width: 540px;
+  }
+  .pay-methods {
+    margin-top: 19px;
+  }
+}
+@media (max-width: 390px) {
+  .pass-nav button {
+    font-size: 12px;
+    gap: 4px;
+    padding-inline: 3px;
+  }
+  .pass-nav svg.lucide {
+    width: 16px;
+    height: 16px;
+  }
+  .tool-entry b,
+  .channel-row b,
+  .channel-row strong {
+    font-size: 14px;
+  }
+  .channel-row {
+    gap: 6px;
+    padding: 10px 8px;
+  }
+}
+@media (max-width: 350px) {
+  .pass-nav svg.lucide {
+    display: none;
+  }
+  .pass-copy h1 {
+    font-size: 24px;
+  }
 }
 .method-veil {
   position: fixed;
@@ -490,45 +741,12 @@ button.pay-choice {
   background: var(--tint);
   border: 0;
 }
-@media (min-width: 780px) {
-  .membership:only-child .tier-benefits {
-    grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
-    margin: 24px 0;
-  }
-  .membership:only-child .tier-prices > span {
-    font-size: 13px;
-  }
-  .membership:only-child .tier-prices b {
-    font-size: 17px;
-  }
-}
 @media (max-width: 610px) {
   .shop-public {
     padding: 0 15px 36px;
   }
   .shop-top {
     min-height: 66px;
-  }
-  .pass-banner {
-    padding: 22px 20px;
-  }
-  .pass-banner p {
-    font-size: 13px;
-    max-width: 85%;
-  }
-  .contours {
-    right: -61px;
-    top: 75%;
-    height: 128px;
-  }
-  .store {
-    gap: 14px;
-  }
-  .store .store-heading h2 {
-    font-size: 16px;
-  }
-  button.membership {
-    padding: 18px;
   }
   .method-veil {
     place-items: end center;
